@@ -166,8 +166,10 @@ src/CorelMcpAddon/          the add-on
   Ui/                       the docked panel
 src/CorelMcpAddon.Tests/    xUnit tests — pure unit tests, no CorelDRAW required
 skills/                     three agent skills (setup, drawing, export): the rules a
-                            client's model needs to drive the tools correctly
-docs/                       installing, client config, toolbox coverage, doc checker
+                            client's model needs to drive the tools correctly, incl. the
+                            generated tool catalogue with every tool's required arguments
+docs/                       installing, client config, toolbox coverage, tools/list
+                            snapshot, doc checker
 installer/                  WiX definition, build and signing script, EULA, version.txt
 deploy/install.ps1          development deploy
 .github/                    CI, security policy, contributing guide, issue forms
@@ -209,8 +211,11 @@ request. What does run automatically — on pushes to `main` and on every pull r
 runner — is `docs/check-docs.ps1`: the two READMEs stay in step, every relative link and anchor
 resolves, no tool count is hard-coded in prose, every tool cited in `docs/tools.md` is a registered
 one, every field of `config.json` is in the configuration table, the version in
-`installer/version.txt` has a CHANGELOG section, and every registered tool is described in
-`skills/`. `build-msi.ps1` bumps the patch version itself, and only after a successful build.
+`installer/version.txt` has a CHANGELOG section, every registered tool is described in
+`skills/` — and the tool catalogue there carries the required arguments of every one of them, with
+`docs/tools-list.json` and the catalogue itself regenerated (`docs/dump-tools.ps1`,
+`docs/generate-tool-catalog.ps1`) whenever a tool changes. `build-msi.ps1` bumps the patch version
+itself, and only after a successful build.
 Setup and contribution rules: [`CONTRIBUTING.md`](.github/CONTRIBUTING.md).
 
 ## Known quirks
@@ -257,7 +262,7 @@ CorelDRAW to anyone on the network. Reporting a vulnerability: [`SECURITY.md`](.
 - [`docs/installing.md`](docs/installing.md) — MSI, SmartScreen and UAC prompts, deployment, packaging internals
 - [`docs/client-config.md`](docs/client-config.md) — connecting clients, `config.json`, tool groups, troubleshooting
 - [`docs/tools.md`](docs/tools.md) — toolbox coverage checklist (`[x]` implemented, `[~]` not reachable through the object model)
-- [`skills/`](skills/) — agent-facing instructions: connecting, drawing rules, export and its formats
+- [`skills/`](skills/) — agent-facing instructions: connecting, drawing rules (with the generated catalogue of every tool and its required arguments), export and its formats
 - [`CHANGELOG.md`](CHANGELOG.md) — version history
 - [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) — building, testing, adding a tool
 

@@ -91,29 +91,11 @@ Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body '{"jso
 
 ## `config.json`
 
-Next to `CorelMcp.dll`: `<CorelDRAW>\Programs64\Addons\CorelMcp\config.json`.
+`config.json` sits next to `CorelMcp.dll`. Every field, its type, default, effect and when it takes
+effect are in `config-fields.md` — the single owner of that table.
 
-| Field | Default | Meaning |
-|---|---|---|
-| `Port` | `8765` | TCP port of the endpoint. Change it if something else owns the port. |
-| `BindAddress` | `127.0.0.1` | Loopback only. Widening it without `AuthToken` exposes the session. |
-| `AutoStart` | `true` | Start the server when CorelDRAW loads the add-on. |
-| `AuthToken` | `""` | When set, every request must carry `Authorization: Bearer <token>`. |
-| `MaxBodyBytes` | `4194304` | Reject larger request bodies. |
-| `AllowedRoots` | `""` | Comma-separated directories that file-path arguments may point at; empty means no restriction. |
-| `DisabledTools` | `""` | Tool names hidden from `tools/list` and rejected by `tools/call`. |
-
-Everything except `DisabledTools` takes effect on the next server start. The **Tools** button in the
-panel edits `DisabledTools` and applies it to the running server immediately.
-
-## Log locations, in order
-
-1. `<CorelDRAW>\Programs64\Addons\CorelMcp\corelmcp.log` — next to the add-on (the normal case)
-2. `%LOCALAPPDATA%\CorelMcp\corelmcp.log` — fallback when the add-on folder is not writable
-3. `%TEMP%\corelmcp.log` — last resort
-
-`server_status` → `logPath` names the file in use. `server_log` returns the last lines (up to 500)
-over MCP.
+`server_status` → `logPath` names the log file in use, primary or fallback; `server_log` returns the
+last lines (up to 500) over MCP.
 
 ## Where the files live on disk
 

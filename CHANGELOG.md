@@ -13,6 +13,13 @@ sources or the WiX definition change, and the current number is kept in
 
 ### Added
 
+- **Generated tool catalogue in the skills.** `skills/coreldraw-mcp-drawing/references/tool-catalog.md`
+  lists every tool with the arguments a call must carry and the ones it may omit, grouped by job.
+  `docs/dump-tools.ps1` snapshots the running server's `tools/list` into `docs/tools-list.json`
+  (the schemas are built in C# and cannot be read from the sources), and
+  `docs/generate-tool-catalog.ps1` rebuilds the catalogue from that snapshot.
+  `docs/check-docs.ps1` fails when a registered tool is missing from the snapshot, when the snapshot
+  describes a tool that no longer exists, or when the catalogue on disk was not regenerated.
 - **MSI code signing.** `installer/build-msi.ps1` accepts `-PfxPath`/`-PfxPassword` or
   `-Thumbprint` (plus `-TimestampUrl`), runs `signtool sign` with an RFC 3161 timestamp and then
   `signtool verify /pa`. An unsigned build now warns instead of letting the user meet SmartScreen
@@ -34,6 +41,14 @@ sources or the WiX definition change, and the current number is kept in
 
 ### Changed
 
+- **The skills no longer restate the tool signatures.** `tool-reference.md` was 63 % argument
+  tables that the generated `tool-catalog.md` already carries; it is now the sole owner of the rules
+  and traps (selector precedence, the overloaded `index`, the millimetre dimension label, object
+  paths) and nothing else. The drawing, export and setup skills lost their second and third copies
+  of the same argument and format lists: signatures point at the catalogue, formats at
+  `formats.md`, and the `config.json` table lives only in `config-fields.md` inside the skill. About
+  8 KB of duplication, removed with no facts lost; `docs/check-docs.ps1` now fails when a skills file
+  outside the catalogue grows a `| Tool |` table again, or when a `SKILL.md` passes 2000 words.
 - **README rewritten around the user, not the architecture** (both languages): what can be asked
   for, a 60-second quick start, "will this work for me", separate paths for designers and
   developers, a troubleshooting table. The toolbox checklist and the tool group list moved to
@@ -74,6 +89,10 @@ sources or the WiX definition change, and the current number is kept in
 
 ### Fixed
 
+- The `delete_guides` description carried a double-encoded em dash, so clients saw `вЂ”` instead of
+  a dash.
+- A test now asserts that every argument of every tool carries a description — a parameter the
+  caller has to guess at is a parameter it passes wrong.
 - Documentation stated the log lived in `%LOCALAPPDATA%\CorelMcp\`, which is only the fallback used
   when the add-on folder is not writable.
 - Failure messages a client actually sees now say what to do: `404` names `/mcp` and `/health`,

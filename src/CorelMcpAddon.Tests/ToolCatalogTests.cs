@@ -1,6 +1,7 @@
 using System.Linq;
 using Xunit;
 using CorelMcp;
+using CorelMcp.Json;
 
 namespace CorelMcpAddon.Tests
 {
@@ -144,6 +145,28 @@ namespace CorelMcpAddon.Tests
                 Assert.NotNull(tool.InputSchema);
                 var type = tool.InputSchema["type"] == null ? "(missing)" : tool.InputSchema["type"].AsString();
                 Assert.True(type == "object", tool.Name + " inputSchema type is " + type);
+            }
+        }
+
+        /// <summary>
+        /// A parameter without a description is a parameter the caller guesses at. The skills
+        /// explain which arguments a call must carry and why; the schema is what a client's model
+        /// reads at the moment of the call, so both have to be complete.
+        /// </summary>
+        [Fact]
+        public void Build_EveryArgumentHasDescription()
+        {
+            foreach (var tool in ToolCatalog.Build().List())
+            {
+                var properties = tool.InputSchema["properties"] as JsonObject;
+                if (properties == null) continue;
+
+                foreach (var key in properties.Keys)
+                {
+                    var description = properties[key]["description"];
+                    Assert.False(description == null || string.IsNullOrWhiteSpace(description.AsString()),
+                        tool.Name + "." + key + " has no description");
+                }
             }
         }
     }

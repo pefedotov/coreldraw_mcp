@@ -29,6 +29,11 @@ lands in CorelDRAW's own undo history. There is no sandbox copy: a wrong call ed
 
 ### Step 3: Address shapes with the common selector
 
+Before calling a tool you have not used in this session, read its row in
+`references/tool-catalog.md`: it lists the arguments a call **must** carry and the ones it may
+carry, for every tool the server exposes. Skipping that step is how a call comes back
+`Missing required argument 'left'`.
+
 Almost every tool that acts on existing shapes takes the same selector arguments (the four
 exceptions are called out below):
 
@@ -55,15 +60,8 @@ reuse an index across such a call.
 
 ### Step 4: Create primitives, then fix their outline
 
-`create_rectangle` (`left`/`top`/`right`/`bottom`, optional `cornerRadius` 0–100),
-`create_ellipse` (`left`/`top`/`right`/`bottom`), `create_line` (`startX`/`startY`/`endX`/`endY`),
-`create_polygon` (`cx`/`cy`/`radius`/`sides`), `create_star` (`cx`/`cy`/`radius`/`points`,
-`innerRatio` default 0.4), `create_spiral`, `create_graph_paper`, `create_curve` (`points`, `mode`,
-`closed`), `create_connector` (`from`/`to`, `type` straight/rightAngle/bspline/bezier),
-`create_dimension` (`points` — two, or three for `angular`; `type`, `placement`, `precision`,
-`prefix`/`suffix`, `textSize`).
-
-Two facts that surprise everyone:
+Signatures for every `create_*` are in `references/tool-catalog.md`. Two facts that surprise
+everyone:
 
 - **`create_*` keeps CorelDRAW's default hairline outline.** For a pure fill, follow with
   `set_outline_none`. For a visible edge use `set_outline_color` + `set_outline_width`.
@@ -87,35 +85,23 @@ exact. Pass `closed: true` for a closed path.
 
 ### Step 6: Fill, outline, colour
 
-Colours are `color` hex (`"#C9A227"`), `cmyk` (`"0,25,90,20"`) or `gray` (`0`–`100`).
+Colours are `color` hex (`"#C9A227"`), `cmyk` (`"0,25,90,20"`) or `gray` (`0`–`100`) — the same three
+forms on every fill and outline tool.
 
-- Uniform: `set_fill_color`; none: `set_fill_none`.
-- Gradient: `set_fill_gradient` with `from`/`to`, `gradientType`
-  (`linear`/`radial`/`conical`/`square`), `angle`, `steps`, `midpoint`. Note `gradientType` — plain
-  `type` still selects shapes by type.
-- Pattern/texture/PostScript: `set_fill_pattern` / `set_fill_texture` / `set_fill_postscript`.
-  Careful with the first and the last: their `index` argument is the **pattern/entry number**, while
-  the selector reads `index` as the **shape** index — `{"index": 3}` means shape 3 *and* entry 3.
+- The gradient tool's argument is `gradientType`; plain `type` still selects shapes by type.
+- `set_fill_pattern` and `set_fill_postscript` read `index` as the **pattern/entry number**, while the
+  selector reads the same key as the **shape** index — `{"index": 3}` means shape 3 *and* entry 3.
   Prefer the `pattern`/`name` form and pick the shape by `name` or by selecting it.
-- Outline: `set_outline_color`, `set_outline_width`, `set_outline_none`.
-- Transparency: `set_transparency(percent)`, `clear_transparency`.
-- Reading back: `get_shape_color` returns fill type and colours in hex/RGB/CMYK, outline colour and
-  the transparency level — use it to verify instead of assuming.
+- `get_shape_color` returns fill type and colours in hex/RGB/CMYK, outline colour and the
+  transparency level — use it to verify instead of assuming.
 
 ### Step 7: Compose
-
-`group_shapes` / `ungroup_shapes`, `combine_shapes` / `break_apart_shapes`,
-`weld_shapes` / `trim_shapes` / `intersect_shapes`, `order_shape`
-(`front`/`back`/`forward`/`backward`), `align_shapes`, `transform` tools
-(`set_shape_position`, `set_shape_size`, `scale_shape`, `move_shape`, `rotate_shape`, `skew_shape`),
-`duplicate_shape`, `clone_shape`, `copy_properties`, `set_locked`.
 
 Boolean and group tools act on the **selection** — call `select_shapes` with `indices` first and
 confirm the count with `get_selection`.
 
-Effects: `blend_shapes`, `contour_shape`, `drop_shadow`, `envelope_shape`, `extrude_shape`,
-`lens_shape`, `distort_shape`, `adjust_color`, and `clear_effect` / `flatten_effects` /
-`separate_shape` to undo or bake them. A drop shadow inserts a **group** and shifts indices.
+A drop shadow inserts a **group** and shifts indices; `clear_effect`, `flatten_effects` and
+`separate_shape` undo or bake an effect.
 
 ### Step 8: Verify, then hand off to export
 
@@ -183,4 +169,6 @@ set_outline_width index=<i> width=2
 
 ## References
 
-- `references/tool-reference.md` — tool groups with the arguments that matter
+- `references/tool-catalog.md` — **every** tool with the arguments it must be given (generated from
+  `tools/list`): the signature reference, read it before an unfamiliar call
+- `references/tool-reference.md` — the selector rules, the overloaded arguments and the traps

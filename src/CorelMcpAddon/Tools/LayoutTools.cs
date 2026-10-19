@@ -163,7 +163,7 @@ namespace CorelMcp.Tools
 
             registry.Define(
                 "delete_guides",
-                "Delete guides from the active page вЂ” all of them, or only the horizontal or vertical ones.",
+                "Delete guides from the active page — all of them, or only the horizontal or vertical ones.",
                 Schema.Object(new JsonObject
                 {
                     ["type"] = Schema.Str("horizontal, vertical, slanted or all (default).")

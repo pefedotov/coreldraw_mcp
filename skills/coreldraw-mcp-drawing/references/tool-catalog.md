@@ -1,0 +1,190 @@
+# Tool catalogue — every tool and the arguments it takes
+
+Generated from `tools/list` by `docs/generate-tool-catalog.ps1`; do not edit by hand.
+Rebuild with `docs/dump-tools.ps1`, then `docs/generate-tool-catalog.ps1`, after any tool change.
+
+**Must pass** is the `required` list of the tool schema: a call without one of these arguments
+is rejected. **Optional** arguments may all be omitted; the tool has a default for each.
+`selector` in the Optional column stands for the shape selector described below.
+A dash (`—`) in Must pass means the tool needs no named argument at all: it creates
+something from nothing, acts on the current selection, or only reads state.
+
+This file answers *what do I have to pass*. The rules that decide *whether the result is
+right* — units, moving indices, which tools work on the selection, the traps —
+are in `tool-reference.md`, and the working order is in `../SKILL.md`.
+
+## The selector
+
+Tools marked `selector` accept the same six optional arguments: `index`, `name`, `type`, `all`, `layer`, `group`.
+`index` wins over everything else; `name`, `type` and `all` are filters applied inside
+`group`, else inside `layer`, else in the active layer; with none of them the tool uses
+the current CorelDRAW selection. `layer` and `group` on their own select nothing.
+
+## Documents and pages
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `create_document` | — | `unit` | Create a new CorelDRAW document. Sets the document unit (default mm) and returns document info. |
+| `open_document` | `path` | `unit` | Open an existing .cdr file and return its info. CorelDRAW does not keep the document unit in the file when it was set programmatically — the document reopens in inches — so pass 'unit' to set it again after opening. |
+| `save_document` | — | — | Save the active document to its current file name. |
+| `save_document_as` | `path` | — | Save the active document under a new path, leaving the original file untouched. The document stays open. |
+| `close_document` | — | `save` | Close the active document, optionally saving first. |
+| `list_documents` | — | — | List the documents open in CorelDRAW, with their paths, page counts and which one is active. |
+| `get_document_info` | — | — | Get info about the active document (name, path, unit, page count). |
+| `get_pages` | — | — | List the pages of the active document: 1-based index, name, width and height in document units, and which page is active. |
+| `add_page` | — | `count` | Append one or more pages to the active document. |
+| `set_active_page` | — | `index`, `name` | Make one of the document's pages the active one, so that every page-scoped tool (layers, guides, shape selectors and export range 'page') works on it. Give either 'index' (1-based) or 'name'. |
+| `set_page_size` | `width`, `height` | — | Resize the active page, in the document unit. |
+| `set_page_orientation` | `orientation` | — | Switch the active page between portrait and landscape. |
+| `set_document_unit` | `unit` | — | Change the unit used for every coordinate and size in this document. |
+
+## Drawing primitives, curves and imports
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `create_rectangle` | `left`, `top`, `right`, `bottom` | `cornerRadius` | Create a rectangle on the active layer. Coordinates are in the document unit and measured from the page's bottom-left corner, with Y growing upwards; the 'referencePoint' that get_document_info reports only affects the ruler display. The new shape carries CorelDRAW's default outline — call set_outline_none for a stroke-free fill. |
+| `create_ellipse` | `left`, `top`, `right`, `bottom` | — | Create an ellipse on the active layer. Coordinates are in the document unit, with Y growing upwards from the page's bottom-left corner. The new shape carries CorelDRAW's default outline — call set_outline_none for a stroke-free fill. |
+| `create_line` | `startX`, `startY`, `endX`, `endY` | — | Create a straight line segment on the active layer. Coordinates are in the document unit. |
+| `create_polygon` | `cx`, `cy`, `radius`, `sides` | — | Create a regular polygon on the active layer. The first vertex lies on the positive X axis, so 'sides': 4 already yields a diamond (its vertices sit on the axes) — rotate by 45 for a square. The new shape carries CorelDRAW's default outline. |
+| `create_star` | `cx`, `cy`, `radius`, `points` | `innerRatio` | Create a star on the active layer. The outline is built from 2 x 'points' vertices alternating between 'radius' and 'radius' x 'innerRatio', with the first ray pointing straight up — the shape CorelDRAW's Star tool produces. The new shape carries CorelDRAW's default outline — call set_outline_none for a stroke-free fill. |
+| `create_spiral` | `left`, `top`, `right`, `bottom` | `revolutions`, `spiralType`, `growthRate` | Create a spiral on the active layer. Coordinates are in the document unit. |
+| `create_graph_paper` | `left`, `top`, `right`, `bottom` | `columns`, `rows` | Create graph paper (a grid of rectangles) on the active layer. |
+| `create_curve` | `points` | `mode`, `closed` | Create a polyline or Bezier curve on the active layer. 'points' is an array of points; each point is [x, y] or an object { x, y, c1x, c1y, c2x, c2y }, where c1x/c1y is that point's INCOMING control handle and c2x/c2y its OUTGOING one. A handle the caller omits is smoothed with a Catmull-Rom tangent through the neighbouring points, which reproduces the Freehand / Pen / Bezier tools; with 'closed' the closing seam is smoothed as well. |
+| `create_connector` | `from`, `to` | `type`, `cornerRadius` | Create a connector between two points on the active layer. 'type' is 'straight' (default), 'rightAngle', 'bspline' or 'bezier'. |
+| `create_dimension` | `points` | `type`, `textX`, `textY`, `precision`, `placement`, `prefix`, `suffix`, `textSize` | Create a dimension line on the active layer. 'type' is 'horizontal', 'vertical', 'slanted' (parallel dimension) or 'angular'. 'points' holds two points for the linear types and three (centre, first, second) for 'angular'. |
+| `import_image` | `path` | — | Import a bitmap or vector file into the active layer (auto-detects the format). |
+| `import_svg` | `path` | — | Import an SVG file into the active layer. |
+| `list_shapes` | — | — | List the shapes on the active layer in stacking order, 1-based from the top, with name, type and bounding box. |
+| `get_shape_info` | — | `index`, `name` | Get one shape's properties, selected by 1-based index or by name. |
+| `delete_shape` | — | `index`, `name` | Delete a shape from the active layer, selected by 1-based index or by name. |
+
+## Text
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `create_text` | `text`, `x`, `y` | `font`, `size`, `alignment` | Create artistic text on the active layer. Coordinates are in the document unit. When 'font' or 'size' are omitted, CorelDRAW's own defaults are used. |
+| `create_paragraph_text` | `left`, `top`, `right`, `bottom`, `text` | `font`, `size`, `alignment` | Create paragraph text inside a rectangular frame on the active layer. |
+| `get_text` | — | — | List every text object in the document, across all pages, with its content. |
+| `replace_text` | `find`, `replace` | — | Find and replace a substring across every text object in the document, on all pages. |
+| `convert_text_to_curves` | — | `index`, `name` | Convert text objects to curves (paths) across the document, on all pages. |
+| `convert_text_type` | — | selector, `textType` | Convert text objects between artistic and paragraph text. |
+| `fit_text_to_path` | — | selector, `pathIndex`, `pathName` | Fit the selected text object to a path (text on a curve). |
+| `place_text_inside` | — | selector, `containerIndex`, `containerName` | Place a text object inside a closed shape (text in a shape). Only paragraph text can be placed inside a shape. |
+
+## Fill, outline, colour and transparency
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `set_fill_color` | — | selector, `color`, `cmyk`, `gray` | Apply a uniform fill. Give 'color' as hex ("#FFCC00"), or 'cmyk' as "C,M,Y,K", or 'gray' as 0-100. |
+| `set_fill_none` | — | selector | Remove the fill so the shape becomes transparent inside. |
+| `set_fill_gradient` | — | selector, `from`, `to`, `gradientType`, `angle`, `steps`, `midpoint` | Apply a two-colour fountain (gradient) fill. |
+| `set_fill_pattern` | — | selector, `patternType`, `pattern`, `foreground`, `background`, `fillWidth` | Apply a pattern fill (two-colour, full-colour or bitmap pattern). |
+| `set_fill_texture` | — | selector, `library`, `texture` | Apply a texture fill from one of CorelDRAW's texture libraries. |
+| `set_fill_postscript` | — | selector | Apply a PostScript fill by name or by index. |
+| `set_outline_color` | — | selector, `color`, `cmyk`, `gray` | Set the outline colour. Same colour arguments as set_fill_color. |
+| `set_outline_width` | — | selector, `width` | Set the outline width, in the document unit. |
+| `set_outline_none` | — | selector | Remove the outline from shapes, leaving a pure fill. Takes the usual shape selector (index / name / type / all); with no selector it applies to the current selection. |
+| `set_transparency` | — | selector, `percent` | Apply a uniform transparency to the fill. |
+| `clear_transparency` | — | selector | Remove any transparency from the shapes. |
+| `get_shape_color` | — | selector | Report the fill and outline of the shapes that match the selector, including the colour values (hex, RGB and CMYK) of uniform and fountain fills. |
+
+## Transform and edit
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `set_shape_position` | `x`, `y` | `index`, `name` | Move a shape to absolute coordinates on the active layer. |
+| `set_shape_size` | — | selector, `width`, `height` | Resize shapes to an absolute width and height, in the document unit. |
+| `scale_shape` | — | selector, `factor`, `factorY` | Scale shapes by a factor around their own centre. |
+| `move_shape` | — | selector, `dx`, `dy` | Move shapes by a relative offset, in the document unit. |
+| `rotate_shape` | — | selector, `angle`, `centerX`, `centerY` | Rotate shapes by an angle in degrees (counter-clockwise). Optionally around an explicit point, otherwise around each shape's centre. |
+| `skew_shape` | — | selector, `angleX`, `angleY` | Free transform: skew shapes by horizontal and vertical angles in degrees. The other free transform handles are covered by move_shape / set_shape_size / rotate_shape. |
+| `duplicate_shape` | — | selector, `count`, `offsetX`, `offsetY` | Duplicate shapes one or more times, each copy offset from the previous one. |
+| `clone_shape` | — | selector, `offsetX`, `offsetY` | Create a linked clone of each shape that matches the selector. Changes to the master are propagated to its clones. |
+| `order_shape` | — | selector, `position` | Move shapes in the stacking order: front, back, forward or backward. |
+| `align_shapes` | — | selector, `align`, `to` | Align the shapes that match the selector against the page or the page centre. |
+| `copy_properties` | — | selector, `sourceIndex`, `sourceName`, `fill`, `outlineColor`, `outlinePen`, `textAttrs` | Attributes eyedropper: copy fill, outline and/or text attributes from a source shape onto the shapes that match the selector. |
+| `set_locked` | — | selector, `locked` | Lock or unlock the objects that match the selector (lock icon in the Objects docker). A locked object cannot be selected or edited, so unlock by passing 'index', 'name' or 'all' — a locked object can no longer be picked up by the current selection. |
+| `fillet_shape` | — | selector, `radius` | Round the corners (nodes) of the selected curves. |
+| `chamfer_shape` | — | selector, `distanceA`, `distanceB` | Chamfer (cut) the corners of the selected curves. |
+| `scallop_shape` | — | selector, `radius` | Scallop the corners of the selected curves. |
+
+## Selection, boolean and grouping
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `select_shapes` | — | selector, `indices` | Select shapes in CorelDRAW so that other tools (and the user) act on them. Give 'indices' to select several specific shapes at once, or index / name / type, or all=true for the whole active layer. |
+| `clear_selection` | — | — | Deselect everything in the document. Tools that take no shape selector then have nothing to act on until something is selected again. |
+| `get_selection` | — | — | List the shapes currently selected in CorelDRAW. |
+| `group_shapes` | — | selector | Group the shapes that match the selector into a single group. |
+| `ungroup_shapes` | — | selector | Break the selected groups apart into their child shapes, one level per call. |
+| `combine_shapes` | — | — | Combine the selected shapes into a single curve. |
+| `break_apart_shapes` | — | — | Break the selected shapes apart into their sub-paths. |
+| `weld_shapes` | — | — | Weld the selected shapes together (the first shape receives the rest). |
+| `trim_shapes` | — | — | Trim the selected shapes (the first shape trims the rest). |
+| `intersect_shapes` | — | — | Keep only the intersection of the selected shapes. |
+| `move_shapes_to_layer` | — | selector | Move the selected (or matched) shapes onto another layer. |
+
+## Effects
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `blend_shapes` | — | `steps`, `blendMode`, `spacing`, `angle`, `loop`, `rotateShapes` | Blend two selected shapes together. Select exactly two shapes; the first one receives the blend and the second is the destination. |
+| `contour_shape` | — | selector, `direction`, `offset`, `steps` | Add a contour (offset outline) effect to the selected shapes. |
+| `drop_shadow` | — | selector, `shadowType`, `opacity`, `feather`, `offsetX`, `offsetY`, `color`, `cmyk`, `gray` | Add a drop shadow to the selected shapes. 'shadowType' is 'flat' (default), 'bottom', 'top', 'left' or 'right'. |
+| `envelope_shape` | — | selector, `mode`, `preset`, `keepLines` | Apply an envelope effect to the selected shapes. 'mode' is 'horizontal' (default), 'original', 'putty' or 'vertical'. |
+| `extrude_shape` | — | selector, `extrudeType`, `depth`, `vpX`, `vpY`, `shading`, `bevelDepth` | Extrude the selected shapes. 'extrudeType' is 'smallBack' (default), 'smallFront', 'bigBack', 'bigFront', 'backParallel' or 'frontParallel'. |
+| `lens_shape` | — | selector, `lensType`, `rate` | Apply a lens effect to the selected shapes. 'lensType' is 'magnify' (default), 'fishEye', 'wireframe', 'colorLimit', 'colorAdd', 'invert', 'brighten', 'tintedGrayscale', 'heatMap', 'transparency' or 'customColorMap'. |
+| `distort_shape` | — | selector, `distortType`, `originX`, `originY`, `amplitude`, `angle`, `frequency`, `random`, `smooth`, `local` | Apply a distortion to the selected shapes. 'distortType' is 'pushPull' (default), 'twister' or 'zipper'. |
+| `adjust_color` | — | selector, `adjustment`, `gamma`, `levels`, `cyan`, `magenta`, `yellow`, `shadows`, `midtones`, `highlights`, `preserveLuminosity`, `brightness`, `contrast`, `intensity`, `hue`, `saturation`, `lightness` | Apply a colour adjustment (menu Effects > Adjust) to the selected shapes. |
+| `clear_effect` | — | selector, `effect` | Remove an interactive effect from the selected shapes. 'effect' is 'blend', 'contour', 'distortion', 'dropShadow', 'envelope', 'extrude', 'lens', 'perspective', 'textOnPath', 'innerShadow', 'custom' or 'all'. |
+| `flatten_effects` | — | selector | Flatten every interactive effect on the selected shapes into plain curves. |
+| `separate_shape` | — | selector | Separate the selected shapes from their effects (the inverse of Apply). |
+
+## Symbols and PowerClip
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `convert_to_symbol` | — | selector | Convert the shapes that match the selector into a symbol (the Symbol Manager). |
+| `revert_symbol_to_shapes` | — | selector | Revert the symbol instances that match the selector back to plain shapes. |
+| `place_in_powerclip` | — | selector, `containerIndex`, `containerName`, `center`, `lock` | Place the shapes that match the selector inside a PowerClip container. |
+| `extract_powerclip` | — | selector | Extract the contents of the PowerClip containers that match the selector. |
+
+## Objects, names and groups
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `list_objects` | — | `layer`, `group` | List the objects of a layer as a tree, including the contents of groups. 'layer' defaults to the active layer; 'group' lists one group instead of the whole layer. Every entry carries the 'path' accepted by set_object_name and by the 'group' argument of the other tools. |
+| `set_object_name` | `path`, `name` | `layer` | Give a name to an object or a group. Address it by 'path' as reported by list_objects: "Layer / Group / Object". When the first element is not a layer name the path is taken relative to the active layer (or to 'layer'). |
+
+## Layers, guides, grid and view
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `create_layer` | `name` | — | Add a new layer to the active page, above the existing ones. |
+| `set_active_layer` | `name` | — | Make a layer the active one, so new shapes are created on it. |
+| `list_layers` | — | — | List the layers of the active page in stacking order, with their names, visibility and editability. |
+| `delete_layer` | `name` | — | Delete a layer of the active page together with every shape on it. CorelDRAW refuses to delete the last remaining layer. |
+| `set_layer` | `name` | `visible`, `editable`, `printable`, `rename` | Change layer properties: visibility, editability (lock), printability or name. |
+| `add_guide` | — | `type`, `position`, `x`, `y`, `angle`, `positions` | Add guides to the active page. 'type' is 'horizontal' (default), 'vertical' or 'slanted'. For horizontal/vertical give 'position'; for slanted give 'x', 'y' and 'angle'. 'positions' adds several parallel guides at once. |
+| `list_guides` | — | `type` | List the guides of the active page: orientation (horizontal or vertical) and position in document units. |
+| `delete_guides` | — | `type` | Delete guides from the active page — all of them, or only the horizontal or vertical ones. |
+| `set_grid` | — | `visible`, `spacingX`, `spacingY`, `gridType`, `snap` | Show, hide and configure the document grid (spacing, dot or line, snapping). |
+| `set_zoom` | — | `percent`, `fit`, `originX`, `originY` | Zoom and/or pan the active view of the active document. 'percent' sets the zoom level (100 = 100%), 'fit' uses one of CorelDRAW's own Fit commands, and 'originX'/'originY' move the view origin in document units (pan). |
+
+## Export
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `export` | `path`, `format` | selector, `range`, `dpi`, `width`, `height`, `transparent`, `antiAliasing`, `dithered`, `colorProfile`, `maintainLayers`, `compression` | Export the active page (or the chosen shapes) to any supported file format. Raster formats need an explicit size: pass 'dpi', or 'width'/'height'. Supported formats: eps, ai, pdf, svg, svgz, dxf, plt, wmf, emf (vector); png, jpg, tiff, gif, bmp, webp, psd, pcx, tga, ico (raster). |
+| `export_pdf` | `path` | selector, `range` | Publish the active document to a PDF file (print-ready). 'range' selects what is published: 'page' (the default) publishes the active page only, 'all' publishes every page, 'selection' only the chosen shapes. |
+| `export_png` | `path` | selector, `range`, `dpi`, `width`, `height`, `transparent`, `antiAliasing`, `dithered`, `colorProfile`, `maintainLayers`, `compression` | Export the active page (or the chosen shapes) to a PNG file. Needs an explicit size: pass 'dpi', or 'width'/'height'. |
+| `export_svg` | `path` | selector, `range` | Export the active page (or the chosen shapes) to an SVG file. |
+| `export_dxf` | `path` | selector, `range` | Export the active page (or the chosen shapes) to a DXF file (for laser cutting / CAD). |
+
+## Server
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `server_status` | — | — | Report MCP server status: endpoint, protocol version, tool count and uptime. |
+| `server_log` | — | `lines` | Return the most recent log lines of the add-on: every tool call with its arguments and how long it took, plus export and error messages. |
+

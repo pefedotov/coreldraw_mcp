@@ -28,17 +28,12 @@ you point it, with CorelDRAW's own exporter and its colour management.
 ### Step 2: Pick the format, then the size
 
 `export(path, format)` takes the format without a dot, so one tool covers everything.
-
-- **Vector**: `pdf`, `svg`, `svgz`, `eps`, `ai`, `dxf`, `plt`, `wmf`, `emf`.
-- **Raster**: `png`, `jpg`/`jpeg`, `tif`/`tiff`, `gif`, `bmp`, `webp`, `psd`, `pcx`, `tga`, `ico`.
+`references/formats.md` lists the supported vector and raster formats, the options each one honours
+and how to choose a dpi.
 
 A raster export **requires an explicit size** — either `dpi` (18–1200) or `width`/`height` in pixels
 (`width`/`height` override `dpi`, and the two must be given **together**). Without one the call is
 rejected; do not guess the user's intent, ask or default to 300 dpi and say so.
-
-Optional raster settings, all defaulting sensibly: `transparent` (alpha, default false),
-`antiAliasing` (`none`/`normal`/`supersampling`), `dithered`, `colorProfile` (default true),
-`maintainLayers` (default true), `compression` (`none`/`zip`/`lzw`).
 
 ### Step 3: Use a path that is allowed
 
@@ -127,3 +122,5 @@ set_shape_position index=1 x=70 y=8
 ## References
 
 - `references/formats.md` — format lists and the options each one honours
+- the `coreldraw-mcp-drawing` skill, `references/tool-catalog.md` — every tool with the arguments a
+  call must carry, export and import included

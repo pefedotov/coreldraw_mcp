@@ -4,8 +4,9 @@
 
 .DESCRIPTION
   Read-only. Fails when the two READMEs drift apart, when a relative link or anchor points at
-  nothing, when a tool count is hard-coded in prose, or when the log location is described in a
-  way that contradicts the code.
+  nothing, when a tool count is hard-coded in prose, when the log location is described in a
+  way that contradicts the code, or when the generated tool catalogue in the skills has fallen
+  behind the registry (tools-list.json and tool-catalog.md).
 
   Run it from anywhere:
     .\docs\check-docs.ps1
@@ -301,6 +302,88 @@ if (Test-Path $versionPath) {
         if (-not ($changelogLines | Where-Object { $_ -match $sectionPattern })) {
             $problems.Add("installer/version.txt says $version, but CHANGELOG.md has no '## [$version]' section.")
         }
+    }
+}
+
+# --- 9. The tool catalogue in the skills must cover the registry, argument by argument -------
+# Check 5 only asks for a mention somewhere under skills/. An agent, though, needs the signature:
+# which arguments a call must carry. That is skills/.../references/tool-catalog.md, generated from
+# docs/tools-list.json (a snapshot of tools/list, taken by docs/dump-tools.ps1 because the schemas
+# are built in C# at registration time and can only be read from the running server).
+#
+# Three ways this drifts, all checked here: a tool registered but missing from the snapshot, a
+# snapshot entry for a tool that no longer exists, and a catalogue that was not regenerated after
+# the snapshot changed. The catalogue text is rebuilt in memory and compared byte for byte.
+$toolsListPath = Join-Path $repoRoot 'docs\tools-list.json'
+$catalogPath = Join-Path $repoRoot 'skills\coreldraw-mcp-drawing\references\tool-catalog.md'
+
+if (-not (Test-Path $toolsListPath)) {
+    $problems.Add("Missing docs\tools-list.json: the tool catalogue cannot be checked (run docs\dump-tools.ps1).")
+}
+else {
+    $snapshot = [System.IO.File]::ReadAllText($toolsListPath, $utf8) | ConvertFrom-Json
+    $snapshotNames = @($snapshot.tools | ForEach-Object { $_.name })
+
+    foreach ($name in $registered) {
+        if ($snapshotNames -notcontains $name) {
+            $problems.Add("Tool '$name' is registered but absent from docs\tools-list.json - run docs\dump-tools.ps1 and docs\generate-tool-catalog.ps1.")
+        }
+    }
+    foreach ($name in $snapshotNames) {
+        if ($registered -notcontains $name) {
+            $problems.Add("docs\tools-list.json describes '$name', which the registry does not define - rerun docs\dump-tools.ps1.")
+        }
+    }
+
+    . (Join-Path $repoRoot 'docs\generate-tool-catalog.ps1')
+    $expectedCatalog = Get-ToolCatalogText $snapshot
+
+    if ($expectedCatalog -match '(?m)^## Uncategorised') {
+        # $groups comes from the generator that was just dot-sourced.
+        $placed = @($groups | ForEach-Object { $_.Tools })
+        $loose = @($snapshot.tools | ForEach-Object { $_.name } | Where-Object { $placed -notcontains $_ })
+        $problems.Add("docs\generate-tool-catalog.ps1 has no group for: $($loose -join ', '). The catalogue ends in an Uncategorised section until they are placed.")
+    }
+
+    if (-not (Test-Path $catalogPath)) {
+        $problems.Add("Missing skills\coreldraw-mcp-drawing\references\tool-catalog.md - run docs\generate-tool-catalog.ps1.")
+    }
+    else {
+        $actualCatalog = ([System.IO.File]::ReadAllText($catalogPath, $utf8)) -replace "`r`n", "`n"
+        if ($actualCatalog -ne $expectedCatalog) {
+            $problems.Add("skills\coreldraw-mcp-drawing\references\tool-catalog.md is out of date - run docs\generate-tool-catalog.ps1.")
+        }
+    }
+}
+
+# --- 10. The skills must not grow a second copy of the tool signatures -----------------------
+# tool-catalog.md owns the argument tables because it is generated from tools/list; a hand-written
+# copy goes stale the moment a schema changes. That is exactly what happened to tool-reference.md:
+# ten signature tables, 63 % of the file, restating the catalogue - so the rules and traps it is the
+# only owner of were drowning in duplicates. This check keeps the ownership split (the other half,
+# rules and traps, has no owner but tool-reference.md). The word ceilings are a soft backstop, set
+# well above the current values (1442 words for a SKILL.md, 3379 for the largest reference), so they
+# only fire on real sprawl rather than on every wording change.
+$skillNoCatalog = @($skillFiles | Where-Object { $_.Name -ne 'tool-catalog.md' })
+foreach ($file in $skillNoCatalog) {
+    $relative = $file.FullName.Substring($repoRoot.Length).Replace('\', '/').TrimStart('/')
+    $lines = Read-Lines $file.FullName
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        # Only a "Tool | <arguments>" table is a signature table. formats.md legitimately carries
+        # "Tool | Equivalent", and the selector table in SKILL.md is "Argument | Meaning"; neither
+        # duplicates the catalogue.
+        if ($lines[$i] -match '^\|\s*Tool\s*\|\s*(Key arguments|Arguments|Parameters|Must pass|Required|Optional)\s*\|') {
+            $problems.Add("$relative`:$($i + 1) repeats a tool signature table; tool-catalog.md owns those.")
+        }
+    }
+}
+
+foreach ($file in $skillFiles) {
+    $relative = $file.FullName.Substring($repoRoot.Length).Replace('\', '/').TrimStart('/')
+    $words = [regex]::Matches([System.IO.File]::ReadAllText($file.FullName, $utf8), '\S+').Count
+    $ceiling = if ($file.Name -eq 'SKILL.md') { 2000 } else { 4000 }
+    if ($words -gt $ceiling) {
+        $problems.Add("$relative has $words words; the ceiling for its kind of file is $ceiling.")
     }
 }
 

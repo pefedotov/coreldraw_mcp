@@ -44,9 +44,19 @@ different interop assemblies, so a DLL built for one cannot be dropped into the 
 2. Give every parameter a description; a client's model sees only what you write there.
 3. Cover it in `src/CorelMcpAddon.Tests/ToolCatalogTests.cs` (the registry is checked for
    uniqueness and schema sanity).
-4. Describe it in `skills/coreldraw-mcp-drawing/references/tool-reference.md` — the skills are what
-   a client's model reads. `docs/check-docs.ps1` fails when a registered tool is mentioned by no
-   file under `skills/`.
+4. Describe the behaviour in `skills/coreldraw-mcp-drawing/references/tool-reference.md` — the
+   skills are what a client's model reads. The signature table above it
+   (`references/tool-catalog.md`) is generated, not written: run
+
+   ```powershell
+   .\docs\dump-tools.ps1              # asks the running server for tools/list, writes docs/tools-list.json
+   .\docs\generate-tool-catalog.ps1   # rebuilds the catalogue from that snapshot
+   ```
+
+   `docs/check-docs.ps1` fails when a registered tool has no entry in `docs/tools-list.json`, when
+   that file describes a tool the registry does not define, when the catalogue on disk differs from
+   what the generator produces, and when a tool was not placed in a group in the generator. A new
+   argument is a change to the snapshot and therefore to the catalogue too.
 5. Do not hard-code the tool count anywhere in prose — `tools/list` and `server_status` are the
    source of truth. `docs/check-docs.ps1` fails the build if a number sneaks back in.
 
@@ -56,9 +66,15 @@ different interop assemblies, so a DLL built for one cannot be dropped into the 
   A change to one is a change to both.
 - `docs/client-config.md` owns the `config.json` table and the tool group list.
 - `docs/tools.md` owns the toolbox coverage checklist.
+- `docs/tools-list.json` owns the tool signatures (`tools/list` snapshot, written by
+  `docs/dump-tools.ps1`, never edited by hand).
 - `docs/installing.md` owns packaging and deployment.
 - `skills/` owns the agent-facing instructions (setup, drawing, export). They are shipped, not
   local notes: changing a tool name, an argument or a default is a change to a skill too.
+- Inside `skills/coreldraw-mcp-drawing/references/`, the split is strict: `tool-catalog.md` owns the
+  signatures (generated), `tool-reference.md` owns the rules and traps. Do not restate a tool's
+  arguments in prose — a hand-written copy is stale the first time a schema changes, and
+  `docs/check-docs.ps1` rejects a `| Tool |` table outside the catalogue.
 - Do not restate the same table in two files — link to the owner instead.
 
 Run the checker before opening a PR:
