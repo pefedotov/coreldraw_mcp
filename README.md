@@ -5,9 +5,10 @@
 [![docs](../../actions/workflows/docs.yml/badge.svg)](../../actions/workflows/docs.yml)
 
 Ask your AI agent to draw — and watch it draw in the CorelDRAW document you already have open.
-This add-on turns a running CorelDRAW Graphics Suite into a **Model Context Protocol (MCP)
-server**, so MiMoCode, Claude Desktop, Cursor, OpenCode or any other MCP client works with the
-real object model: shapes, text, fills, outlines, effects, layers, pages and export.
+This add-on turns a running CorelDRAW Graphics Suite or Technical Suite into a **Model Context
+Protocol (MCP) server**, so MiMoCode, Claude Desktop, Cursor, OpenCode or any other MCP client
+works with the real object model: shapes, text, fills, outlines, effects, layers, pages and
+export.
 
 ```
 MCP client  ──HTTP(loopback)──▶  CorelDRAW.exe (add-on)  ──VGCore COM──▶  drawing
@@ -69,7 +70,7 @@ log says where it stopped — see [When something goes wrong](#when-something-go
 
 | | |
 |---|---|
-| Application | CorelDRAW Graphics Suite **2025 (26)** or **2026 (27)** |
+| Application | CorelDRAW Graphics Suite or Technical Suite **2025 (26)** or **2026 (27)** |
 | OS | Windows |
 | Rights | administrator, to install — the add-on lives under `Program Files` |
 | Client | anything that speaks MCP Streamable HTTP, or a stdio bridge |

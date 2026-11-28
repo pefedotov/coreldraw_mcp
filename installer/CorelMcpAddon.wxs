@@ -4,8 +4,11 @@
 
   The add-on folder is version-scoped inside the CorelDRAW installation, so one MSI
   targets exactly one CorelDRAW version. The actual root is discovered at install time
-  from HKLM\SOFTWARE\Corel\CorelDRAW\<version>\ProgramsDir, so non-default install
-  locations work without rebuilding.
+  from the ProgramsDir value of the installed suite, so non-default install locations
+  work without rebuilding. Graphics Suite writes that value under
+  HKLM\SOFTWARE\Corel\CorelDRAW\<version>\; Technical Suite writes it under
+  HKLM\SOFTWARE\Corel\Corel DESIGNER\<version>\. CorelDRAW 2019 and newer is 64-bit only,
+  so the 64-bit registry view is the only one searched.
 
   Build it through installer\build-msi.ps1, which supplies Version, CorelVersion,
   SourceDir and the per-version GUIDs.
@@ -110,14 +113,23 @@
     <!-- The add-on needs no configuration at install time. -->
 
     <!--
-      Discover the CorelDRAW Programs64 folder. CorelDRAW publishes the absolute path in
-      its 64-bit registry view; the trailing separator it may contain is harmless.
-      This property overrides the path of the CORELPROGRAMS directory below.
+      Discover the Programs64 folder of the installed suite. Graphics Suite publishes the
+      absolute path under CorelDRAW\<version>; Technical Suite publishes the same value under
+      Corel DESIGNER\<version>. AppSearch fills CORELPROGRAMS from whichever search finds a
+      value, so one package installs into either suite. The trailing separator ProgramsDir may
+      contain is harmless. This property overrides the path of the CORELPROGRAMS directory
+      below; the launch condition rejects the install when neither key exists.
     -->
     <Property Id="CORELPROGRAMS" Secure="yes">
       <RegistrySearch Id="SearchCorelProgramsDir"
                       Root="HKLM"
                       Key="SOFTWARE\Corel\CorelDRAW\$(var.CorelVersion).0"
+                      Name="ProgramsDir"
+                      Type="raw"
+                      Bitness="always64" />
+      <RegistrySearch Id="SearchCorelDesignerProgramsDir"
+                      Root="HKLM"
+                      Key="SOFTWARE\Corel\Corel DESIGNER\$(var.CorelVersion).0"
                       Name="ProgramsDir"
                       Type="raw"
                       Bitness="always64" />

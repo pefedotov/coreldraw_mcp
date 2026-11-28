@@ -192,13 +192,28 @@ Write-Host "Product version   : $Version"
 Write-Host "UpgradeCode       : $upgradeCode"
 
 # --- Warn early when the target CorelDRAW is not installed locally. ---
-$regKey = "HKLM:\SOFTWARE\Corel\CorelDRAW\$CorelDrawVersion.0"
-if (Test-Path $regKey) {
-    $programsDir = (Get-ItemProperty -Path $regKey -Name ProgramsDir -ErrorAction SilentlyContinue).ProgramsDir
+# Graphics Suite writes ProgramsDir under CorelDRAW\<version>, Technical Suite under
+# Corel DESIGNER\<version>; the MSI searches both, so this check does the same.
+$regKeys = @(
+    "HKLM:\SOFTWARE\Corel\CorelDRAW\$CorelDrawVersion.0",
+    "HKLM:\SOFTWARE\Corel\Corel DESIGNER\$CorelDrawVersion.0"
+)
+$programsDir = $null
+foreach ($regKey in $regKeys) {
+    if (-not (Test-Path $regKey)) { continue }
+    $candidate = (Get-ItemProperty -Path $regKey -Name ProgramsDir -ErrorAction SilentlyContinue).ProgramsDir
+    if (-not [string]::IsNullOrEmpty($candidate)) {
+        $programsDir = $candidate
+        break
+    }
+}
+if ($programsDir) {
     Write-Host "Target addons dir : $programsDir`Addons\CorelMcp"
 }
 else {
-    Write-Warning "CorelDRAW $CorelDrawVersion was not found locally ($regKey). The MSI will be built, but it will refuse to install on machines without that version."
+    Write-Warning ("CorelDRAW or Corel DESIGNER $CorelDrawVersion was not found locally " +
+        "($($regKeys -join ', ')). The MSI will be built, but it will refuse to install on " +
+        "machines without that version.")
 }
 
 # --- Build the add-on assembly. ---

@@ -23,13 +23,13 @@
 
   <!-- Launch condition: the targeted CorelDRAW release is not present. -->
   <String Id="CorelNotFound"
-          Value="CorelDRAW $(var.CorelVersion) was not found on this computer. Install CorelDRAW Graphics Suite $(var.CorelVersion), or build the package for the version you have (build-msi.ps1 -CorelDrawVersion &lt;version&gt;)." />
+          Value="CorelDRAW $(var.CorelVersion) was not found on this computer. Install CorelDRAW Graphics Suite or Technical Suite $(var.CorelVersion), or build the package for the version you have (build-msi.ps1 -CorelDrawVersion &lt;version&gt;)." />
 
   <!-- Abort / Retry / Ignore prompt raised while CorelDRAW is running. -->
   <String Id="CloseCorelDraw"
           Value="CorelDRAW is running. The add-on files cannot be replaced while it is open.&#xD;&#xA;&#xD;&#xA;Close CorelDRAW, then click Retry. Click Ignore to let the installer close it for you (you may be asked to save your work). Click Abort to cancel the installation." />
 
-  <String Id="ArpComments" Value="MCP server for CorelDRAW Graphics Suite; loopback only" />
+  <String Id="ArpComments" Value="MCP server for CorelDRAW Graphics Suite and Technical Suite; loopback only" />
   <String Id="ArpHelpLink" Value="https://github.com/pefedotov/coreldraw_mcp/issues" />
   <String Id="ArpUrlInfoAbout" Value="https://github.com/pefedotov/coreldraw_mcp" />
 </WixLocalization>

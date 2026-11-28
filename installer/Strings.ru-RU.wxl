@@ -21,12 +21,12 @@
           Value="Уже установлена более новая версия аддона CorelDRAW MCP для CorelDRAW $(var.CorelVersion)." />
 
   <String Id="CorelNotFound"
-          Value="CorelDRAW $(var.CorelVersion) не найден на этом компьютере. Установите CorelDRAW Graphics Suite $(var.CorelVersion) или соберите пакет под ту версию, которая у вас есть (build-msi.ps1 -CorelDrawVersion &lt;версия&gt;)." />
+          Value="CorelDRAW $(var.CorelVersion) не найден на этом компьютере. Установите CorelDRAW Graphics Suite или Technical Suite $(var.CorelVersion) либо соберите пакет под ту версию, которая у вас есть (build-msi.ps1 -CorelDrawVersion &lt;версия&gt;)." />
 
   <String Id="CloseCorelDraw"
           Value="CorelDRAW запущен. Файлы аддона нельзя заменить, пока он открыт.&#xD;&#xA;&#xD;&#xA;Закройте CorelDRAW и нажмите «Повторить». Нажмите «Пропустить», чтобы установщик закрыл его сам (возможно, вас попросят сохранить работу). Нажмите «Прервать», чтобы отменить установку." />
 
-  <String Id="ArpComments" Value="MCP-сервер для CorelDRAW Graphics Suite; только петлевой интерфейс" />
+  <String Id="ArpComments" Value="MCP-сервер для CorelDRAW Graphics Suite и Technical Suite; только петлевой интерфейс" />
   <String Id="ArpHelpLink" Value="https://github.com/pefedotov/coreldraw_mcp/issues" />
   <String Id="ArpUrlInfoAbout" Value="https://github.com/pefedotov/coreldraw_mcp" />
 </WixLocalization>

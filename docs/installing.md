@@ -47,12 +47,14 @@ increases too.
 The script builds the add-on assembly first (`-SkipBuild` reuses the last build), restores
 the local WiX tool, and runs `wix build`.
 
-`-CorelDrawVersion` maps to the CorelDRAW install folder and its registry key:
+`-CorelDrawVersion` maps to the CorelDRAW install folder and to the `ProgramsDir` value of
+whichever suite is installed — `CorelDRAW\<version>.0` for Graphics Suite,
+`Corel DESIGNER\<version>.0` for Technical Suite:
 
 | Value | CorelDRAW release |
 |---|---|
-| `26` | CorelDRAW Graphics Suite 2025 |
-| `27` | CorelDRAW Graphics Suite 2026 |
+| `26` | CorelDRAW Graphics Suite or Technical Suite 2025 |
+| `27` | CorelDRAW Graphics Suite or Technical Suite 2026 |
 
 ## Installing
 

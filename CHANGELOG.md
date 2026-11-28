@@ -9,6 +9,21 @@ The patch number is bumped automatically by `installer/build-msi.ps1` whenever t
 sources or the WiX definition change, and the current number is kept in
 [`installer/version.txt`](installer/version.txt).
 
+## [1.0.38] - 2026-11-28
+
+### Fixed
+
+- **The installers find CorelDRAW Technical Suite.** They searched only
+  `HKLM\SOFTWARE\Corel\CorelDRAW\<version>\ProgramsDir`, which Graphics Suite writes; Technical
+  Suite publishes the same value under `HKLM\SOFTWARE\Corel\Corel DESIGNER\<version>\ProgramsDir`,
+  so a 27.2 Technical Suite install was reported as "CorelDRAW 27 was not found" (#1). The package
+  now searches both keys and the launch condition accepts either; the "not found" message, the
+  build script's early check and the README support table name both suites. CorelDRAW 2019 and
+  newer — 26 and 27 included — is 64-bit only, so the 64-bit registry view is still the only one
+  searched.
+
+Published as [v1.0.38](https://github.com/pefedotov/coreldraw_mcp/releases/tag/v1.0.38).
+
 ## [1.0.37] - 2026-11-28
 
 ### Added
@@ -144,8 +159,7 @@ Measured against the previous one-call-per-edit workflow (median of 5 runs, Core
   tool points at the **Tools** button.
 - `docs/installing.md` said "two ways to deploy" above a table of three.
 
-Packaged as 1.0.37 (`dist\CorelMcpAddon-26.msi`, `dist\CorelMcpAddon-26-ru.msi`,
-`dist\CorelMcpAddon-27.msi`, `dist\CorelMcpAddon-27-ru.msi`); not published yet.
+Published as [v1.0.37](https://github.com/pefedotov/coreldraw_mcp/releases/tag/v1.0.37).
 
 ## [1.0.36] - 2026-10-20
 
@@ -197,7 +211,7 @@ Packaged as 1.0.36 (`dist\CorelMcpAddon-27.msi`, `dist\CorelMcpAddon-27-ru.msi`)
   `cdrDimensionUnitMM`, so the drawing skill states that limitation instead of promising units that
   do not arrive; the remaining lever is likely the dimension style in `Document.StyleSheet`.
 
-Published as [v1.0.35](https://github.com/pefedotov/coreldraw_mcp/releases/tag/v1.0.35).
+Published as v1.0.35; the release is now hidden (draft) because 1.0.38 supersedes it.
 Versions 1.0.31, 1.0.32 and 1.0.34 were build iterations and were never published.
 
 ## [1.0.33] - 2026-10-19

@@ -5,9 +5,10 @@
 [![docs](../../actions/workflows/docs.yml/badge.svg)](../../actions/workflows/docs.yml)
 
 Попросите ИИ-агента нарисовать — и он нарисует в том документе CorelDRAW, который у вас открыт.
-Надстройка превращает запущенный CorelDRAW Graphics Suite в **MCP-сервер** (Model Context
-Protocol), поэтому MiMoCode, Claude Desktop, Cursor, OpenCode и любой другой MCP-клиент работает
-с настоящей объектной моделью: фигуры, текст, заливки, абрисы, эффекты, слои, страницы и экспорт.
+Надстройка превращает запущенный CorelDRAW Graphics Suite или Technical Suite в **MCP-сервер**
+(Model Context Protocol), поэтому MiMoCode, Claude Desktop, Cursor, OpenCode и любой другой
+MCP-клиент работает с настоящей объектной моделью: фигуры, текст, заливки, абрисы, эффекты, слои,
+страницы и экспорт.
 
 ```
 MCP-клиент  ──HTTP(петлевой интерфейс)──▶  CorelDRAW.exe (аддон)  ──VGCore COM──▶  рисунок
@@ -68,7 +69,7 @@ MCP-клиент  ──HTTP(петлевой интерфейс)──▶  Core
 
 | | |
 |---|---|
-| Приложение | CorelDRAW Graphics Suite **2025 (26)** или **2026 (27)** |
+| Приложение | CorelDRAW Graphics Suite или Technical Suite **2025 (26)** либо **2026 (27)** |
 | ОС | Windows |
 | Права | администратор для установки — аддон лежит в `Program Files` |
 | Клиент | любой, кто умеет MCP Streamable HTTP, либо мост stdio |
