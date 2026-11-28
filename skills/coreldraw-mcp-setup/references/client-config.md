@@ -91,7 +91,7 @@ Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body '{"jso
 
 ## `config.json`
 
-`config.json` sits next to `CorelMcp.dll`. Every field, its type, default, effect and when it takes
+`config.json` sits next to `CorelMcp.CorelAddon`. Every field, its type, default, effect and when it takes
 effect are in `config-fields.md` — the single owner of that table.
 
 `server_status` → `logPath` names the log file in use, primary or fallback; `server_log` returns the
@@ -99,7 +99,7 @@ last lines (up to 500) over MCP.
 
 ## Where the files live on disk
 
-`<CorelDRAW>\Programs64\Addons\CorelMcp\` holds `CorelMcp.dll`, the zero-byte `Coreldrw.addon`
+`<CorelDRAW>\Programs64\Addons\CorelMcp\` holds `CorelMcp.CorelAddon`, the zero-byte `Coreldrw.addon`
 marker, `AppUI.xslt`, `UserUI.xslt` and `config.json`. There is no per-user add-on location:
 `%APPDATA%`, `%LOCALAPPDATA%` and `%ProgramData%` are not scanned by CorelDRAW, and installing
 requires administrator rights.

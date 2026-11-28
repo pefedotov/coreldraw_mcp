@@ -33,7 +33,7 @@
            Path is relative to the application's Programs64 folder. -->
       <itemData guid="d7e07ab4-c1bb-4d2e-91cc-0b8a7e436e92"
                 type="wpfhost"
-                hostedType="Addons\CorelMcp\CorelMcp.dll,CorelMcp.DockerUI"
+                hostedType="Addons\CorelMcp\CorelMcp.CorelAddon,CorelMcp.DockerUI"
                 enable="true"/>
     </xsl:copy>
   </xsl:template>

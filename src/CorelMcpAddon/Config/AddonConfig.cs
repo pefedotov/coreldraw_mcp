@@ -21,6 +21,12 @@ namespace CorelMcp.Config
         public bool AutoStart { get; set; } = true;
 
         /// <summary>
+        /// Ask GitHub for a newer release in the background when the docker opens. The update is
+        /// only downloaded and installed after the user confirms it in the panel.
+        /// </summary>
+        public bool CheckForUpdates { get; set; } = true;
+
+        /// <summary>
         /// Optional bearer token. When set, every request must carry
         /// "Authorization: Bearer &lt;token&gt;". Null/empty disables the check.
         /// </summary>
@@ -132,6 +138,7 @@ namespace CorelMcp.Config
             config.Port = ReadInt(root, "Port", config.Port);
             config.BindAddress = ReadString(root, "BindAddress", config.BindAddress);
             config.AutoStart = ReadBool(root, "AutoStart", config.AutoStart);
+            config.CheckForUpdates = ReadBool(root, "CheckForUpdates", config.CheckForUpdates);
             config.AuthToken = ReadString(root, "AuthToken", config.AuthToken);
             config.MaxBodyBytes = ReadInt(root, "MaxBodyBytes", config.MaxBodyBytes);
             config.AllowedRoots = ReadString(root, "AllowedRoots", config.AllowedRoots);
@@ -146,6 +153,7 @@ namespace CorelMcp.Config
                 ["Port"] = Port,
                 ["BindAddress"] = BindAddress ?? string.Empty,
                 ["AutoStart"] = AutoStart,
+                ["CheckForUpdates"] = CheckForUpdates,
                 ["AuthToken"] = AuthToken ?? string.Empty,
                 ["MaxBodyBytes"] = MaxBodyBytes,
                 ["AllowedRoots"] = AllowedRoots ?? string.Empty,

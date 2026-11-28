@@ -1,6 +1,6 @@
 # `config.json` fields, defaults and effects
 
-`<CorelDRAW>\Programs64\Addons\CorelMcp\config.json`, next to `CorelMcp.dll`. The add-on writes the
+`<CorelDRAW>\Programs64\Addons\CorelMcp\config.json`, next to `CorelMcp.CorelAddon`. The add-on writes the
 defaults itself if the file is missing, so a hand-made file is optional.
 
 ```json
@@ -8,6 +8,7 @@ defaults itself if the file is missing, so a hand-made file is optional.
   "Port": 8765,
   "BindAddress": "127.0.0.1",
   "AutoStart": true,
+  "CheckForUpdates": true,
   "AuthToken": "",
   "MaxBodyBytes": 4194304,
   "AllowedRoots": "",
@@ -20,6 +21,7 @@ defaults itself if the file is missing, so a hand-made file is optional.
 | `Port` | integer | `8765` | TCP port of the endpoint | next server start |
 | `BindAddress` | string | `127.0.0.1` | interface to bind | next server start |
 | `AutoStart` | boolean | `true` | start the server when the add-on loads | next CorelDRAW start / server start |
+| `CheckForUpdates` | boolean | `true` | check GitHub for a newer release when the docker opens; the **Check updates** button works regardless | next time the docker opens |
 | `AuthToken` | string | `""` | when non-empty, requests need `Authorization: Bearer <token>` | next server start |
 | `MaxBodyBytes` | integer | `4194304` (4 MiB) | reject larger request bodies | next server start |
 | `AllowedRoots` | string | `""` | comma- or semicolon-separated allowed directories for file-path arguments; empty = no restriction | as soon as the panel re-reads the file (reopen the docker or open the **Tools** dialog) — no restart needed |

@@ -9,6 +9,7 @@
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
 
@@ -43,14 +44,38 @@
       <Button x:Name="StopButton" Content="Stop" Width="64" Margin="0,0,6,4" Click="OnStop"/>
       <Button x:Name="CopyButton" Content="Copy config" Width="90" Margin="0,0,6,4" Click="OnCopyConfig"/>
       <Button x:Name="ToolsButton" Content="Tools" Width="60" Margin="0,0,6,4" Click="OnTools"/>
-      <Button x:Name="DocsButton" Content="Docs" Width="60" Margin="0,0,0,4" Click="OnDocs"/>
+      <Button x:Name="DocsButton" Content="Docs" Width="60" Margin="0,0,6,4" Click="OnDocs"/>
+      <Button x:Name="CheckUpdatesButton" Content="Check updates" Width="100" Margin="0,0,0,4"
+              Click="OnCheckUpdates"
+              ToolTip="Ask GitHub for a newer release of this add-on"/>
     </WrapPanel>
+
+    <!-- Update offer: hidden until a newer release exists, then a download starts only after the
+         user confirms the install dialog. -->
+    <Border x:Name="UpdatePanel" Grid.Row="5" Visibility="Collapsed" Margin="0,0,0,6"
+            BorderBrush="#D8C27A" BorderThickness="1" CornerRadius="3" Padding="8"
+            Background="#FFF8E1">
+      <StackPanel>
+        <TextBlock x:Name="UpdateText" TextWrapping="Wrap" FontSize="11"/>
+        <ProgressBar x:Name="UpdateProgress" Height="4" Margin="0,6,0,0" Visibility="Collapsed"
+                     Minimum="0" Maximum="100"/>
+        <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" Foreground="#595959" FontSize="11"
+                   Margin="0,4,0,0"/>
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+          <Button x:Name="InstallUpdateButton" Content="Download &amp; install" Width="120"
+                  Margin="0,0,6,0" Click="OnInstallUpdate"/>
+          <Button x:Name="ReleaseNotesButton" Content="Release notes" Width="90"
+                  Margin="0,0,6,0" Click="OnReleaseNotes"/>
+          <Button x:Name="DismissUpdateButton" Content="Later" Width="60" Click="OnDismissUpdate"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
 
     <!-- The log is a read-only TextBox, not a ListBox: a ListBox selects whole items and cannot
          hand its text to the clipboard, and "select the interesting part and copy it" is exactly
          what a bug report needs. Lines arriving while a selection is active are held back, because
          any change to the text of a TextBox drops the selection. -->
-    <GroupBox Grid.Row="5" Header="Log">
+    <GroupBox Grid.Row="6" Header="Log">
       <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
           <Button x:Name="CopyLogButton" DockPanel.Dock="Left" Content="Copy log" Width="80"

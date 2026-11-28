@@ -6,8 +6,9 @@ description: Connects an MCP client to the CorelDRAW MCP add-on and diagnoses wh
 # CorelDRAW MCP — connection and diagnosis
 
 The add-on runs an MCP server **inside `CorelDRAW.exe`**, bound to loopback:
-`http://127.0.0.1:8765/mcp` (port configurable). There is no separate process to start — the
-docker panel inside CorelDRAW is the switch.
+`http://127.0.0.1:8765/mcp` (port configurable). There is no separate process to start:
+CorelDRAW starts the server when it loads the add-on (`AutoStart`, default `true`), and the docker
+panel is the status display and the manual switch.
 
 ## Instructions
 
@@ -17,8 +18,9 @@ Call `server_status` first. It answers without CorelDRAW-specific state:
 
 - `running: true` plus `endpoint`, `toolCount`, `enabledToolCount`, `version`, `logPath` — the
   server is alive and the client's URL is wrong.
-- `running: false` — the panel has not started it. Ask the user to open **Window ▸ Dockers ▸
-  Corel MCP** (or **Tools ▸ Corel MCP**) and press **Start**.
+- `running: false` — CorelDRAW is not running, the add-on did not load, or `AutoStart` is off.
+  Check the log first (Step 3). If CorelDRAW is running with the add-on loaded, ask the user to
+  open **Window ▸ Dockers ▸ Corel MCP** (or **Tools ▸ Corel MCP**) and press **Start**.
 
 If MCP calls themselves fail, fall back to plain HTTP with the shell:
 
@@ -60,8 +62,8 @@ never loaded.
 
 ### Step 4: Check config.json only after the server answers
 
-`config.json` sits next to `CorelMcp.dll` in `<CorelDRAW>\Programs64\Addons\CorelMcp\`. Details and
-all seven fields are in `references/config-fields.md`. Two are frequent culprits:
+`config.json` sits next to `CorelMcp.CorelAddon` in `<CorelDRAW>\Programs64\Addons\CorelMcp\`. Details and
+all eight fields are in `references/config-fields.md`. Two are frequent culprits:
 
 - `AuthToken` set, client sends no `Authorization: Bearer <token>` → every request returns 401.
 - `AllowedRoots` set, export/import path outside it → the tool rejects the path.
@@ -83,8 +85,9 @@ That is a CorelDRAW workspace problem, not an MCP one:
 ## Examples
 
 **User:** «MCP не подключается, Claude пишет connection refused»
-→ `server_status` → `running: false` → ask them to open the docker and press Start → re-check
-`/health` → then reconnect the client.
+→ `server_status` → `running: false` → read the log and check that CorelDRAW is running with the
+add-on loaded → if it is and `AutoStart` is off, ask them to open the docker and press Start →
+re-check `/health` → then reconnect the client.
 
 **User:** «Подключи CorelDRAW к Cursor»
 → `server_status` shows `running: true`, `endpoint: http://127.0.0.1:8765/mcp` → hand them the

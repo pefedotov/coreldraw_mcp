@@ -124,19 +124,18 @@ Uninstall:
 msiexec /x "dist\CorelMcpAddon-27.msi"
 ```
 
-After installing or uninstalling, start CorelDRAW and open
-**Window ▸ Dockers ▸ Corel MCP** (or **Tools ▸ Corel MCP**).
+After installing or uninstalling, start CorelDRAW. CorelDRAW calls `CGS.Addon` at startup for
+assemblies shipped as `*.CorelAddon`, so the MCP server starts with the application — no click
+needed. The **Corel MCP** docker (**Window ▸ Dockers ▸ Corel MCP**, or **Tools ▸ Corel MCP**) is
+the status and tool-list panel: open it to see the endpoint, copy the client config, or stop and
+start the server. If `AutoStart` is `false` in `config.json`, the docker's **Start** button is the
+start path.
 
-Opening the docker is what starts the server — and once the docker is *docked* in the workspace,
-CorelDRAW creates it while starting up, so the endpoint comes up by itself and no click is needed.
-Closing the docker again makes the start on demand: it then comes up the next time the docker is
-opened. Either way the add-on's log records which path fired — it is written next to the add-on
-as `corelmcp.log`, with `%LOCALAPPDATA%\CorelMcp\corelmcp.log` as the fallback when that folder
-is not writable, which is the case for every MSI install: `Program Files` is not writable for a
-non-elevated CorelDRAW, so that fallback is the file you will find. `server_status` reports the
-file it is actually writing to (`logPath`), and the same lines are mirrored in the docker's
-**Log** pane. The `addon` entry point (`CGS.Addon`) is not called by CorelDRAW in this
-configuration; the docker's own constructor is the start path.
+The add-on's log records startup either way — it is written next to the add-on as `corelmcp.log`,
+with `%LOCALAPPDATA%\CorelMcp\corelmcp.log` as the fallback when that folder is not writable,
+which is the case for every MSI install: `Program Files` is not writable for a non-elevated
+CorelDRAW, so that fallback is the file you will find. `server_status` reports the file it is
+actually writing to (`logPath`), and the same lines are mirrored in the docker's **Log** pane.
 
 ## Installing by hand (no MSI)
 
@@ -150,16 +149,19 @@ deployment — no installer, no registry entries, no script.
 $src = "src\CorelMcpAddon\bin\Release"
 $dst = "<CorelDRAW>\Programs64\Addons\CorelMcp"   # any folder name
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
-Copy-Item "$src\CorelMcp.dll", "$src\Coreldrw.addon", "$src\AppUI.xslt",
+Copy-Item "$src\CorelMcp.CorelAddon", "$src\Coreldrw.addon", "$src\AppUI.xslt",
           "$src\UserUI.xslt", "$src\config.json" $dst -Force
 ```
 
-Close CorelDRAW first — the files cannot be replaced while it holds them open — then start it again
-and open the docker as above. To uninstall, delete the folder.
+`CorelMcp.CorelAddon` is the ordinary .NET assembly under the extension CorelDRAW loads at startup
+to call `CGS.Addon`; the docker's `hostedType` names the same file, so the panel and the server
+share one loaded assembly. Do not rename it back to `.dll` — a plain DLL is only loaded on demand,
+when the docker first opens. Close CorelDRAW first — the files cannot be replaced while it holds
+them open — then start it again; the server starts with it. To uninstall, delete the folder.
 
 | | |
 |---|---|
-| Required | the folder under `<CorelDRAW>\Programs64\Addons\`; `Coreldrw.addon`; `CorelMcp.dll`; `AppUI.xslt` and `UserUI.xslt` |
+| Required | the folder under `<CorelDRAW>\Programs64\Addons\`; `Coreldrw.addon`; `CorelMcp.CorelAddon`; `AppUI.xslt` and `UserUI.xslt` |
 | Optional | `config.json` — the add-on writes its defaults when the file is absent |
 
 A marker file is per application: `Coreldrw.addon` is what makes **CorelDRAW** load the folder,
@@ -182,16 +184,17 @@ Limits worth knowing:
 
 ## How the package is built (maintainers and forks)
 
-- **Discovers the target itself.** It reads
-  `HKLM\SOFTWARE\Corel\CorelDRAW\<version>\ProgramsDir` (64-bit view) at install time, so
-  non-default CorelDRAW install locations work without rebuilding. If the targeted
-  CorelDRAW version is absent, the install stops with an explanatory message instead of
-  dropping files in the wrong place.
+- **Discovers the target itself.** It reads the `ProgramsDir` value at install time from
+  `HKLM\SOFTWARE\Corel\CorelDRAW\<version>` (Graphics Suite) or
+  `HKLM\SOFTWARE\Corel\Corel DESIGNER\<version>` (Technical Suite), 64-bit view, so non-default
+  CorelDRAW install locations work without rebuilding. If the targeted CorelDRAW version is
+  absent, the install stops with an explanatory message instead of dropping files in the wrong
+  place.
 - **Installs exactly these files** into `…\Programs64\Addons\CorelMcp\`:
 
   | File | Purpose |
   |---|---|
-  | `CorelMcp.dll` | the add-on and in-process MCP server |
+  | `CorelMcp.CorelAddon` | the add-on and in-process MCP server (a .NET assembly; the extension is what CorelDRAW scans at startup) |
   | `Coreldrw.addon` | marker that makes CorelDRAW load the add-on |
   | `AppUI.xslt`, `UserUI.xslt` | docker panel and menu registration |
   | `config.json` | user settings (port, bind address, auth token, disabled tools) |
@@ -207,7 +210,7 @@ Limits worth knowing:
   customised port or auth token survives an upgrade **and** an uninstall. `MajorUpgrade`
   schedules `RemoveExistingProducts` after `InstallValidate` (the old product is removed
   before the new files are installed), which is what makes an upgrade actually replace
-  `CorelMcp.dll`; the permanent component is what keeps `config.json` through that removal.
+  `CorelMcp.CorelAddon`; the permanent component is what keeps `config.json` through that removal.
 - **Appears in Add/Remove Programs** as *"CorelDRAW MCP Add-on (CorelDRAW 27)"*, published by
   `pefedotov`, with the add-on's own icon, a *Support* link to the issue tracker and a *Comments*
   line. A standard dialog sequence means successes and failures are both visible.

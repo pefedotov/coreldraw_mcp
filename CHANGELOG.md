@@ -9,6 +9,49 @@ The patch number is bumped automatically by `installer/build-msi.ps1` whenever t
 sources or the WiX definition change, and the current number is kept in
 [`installer/version.txt`](installer/version.txt).
 
+## [1.0.40] - 2026-11-29
+
+### Added
+
+- **Update check with a download-and-install offer.** The docker asks
+  `api.github.com/repos/pefedotov/coreldraw_mcp/releases/latest` for the newest release
+  (`CheckForUpdates`, default `true`; the **Check updates** button works even when the automatic
+  check is off). When the tag is newer than the running assembly, the panel names the version and
+  offers **Download & install**. Nothing is downloaded before that confirmation, and the package
+  is the MSI for the installed CorelDRAW release (26 or 27) and UI language (`-ru` for Russian).
+  The download is checked against the SHA-256 published in the release notes when that hash is
+  present, then handed to `msiexec` with a UAC prompt. The installer closes CorelDRAW to replace
+  the running add-on, so the dialog says to save work first; CorelDRAW is started again by the
+  user afterwards.
+- **`CheckForUpdates` in `config.json`.** `false` turns off only the automatic check when the
+  docker opens; the manual button still works. The file now has eight fields; the README, the
+  client-config reference and the setup skill's config table list the new one.
+
+Packaged as 1.0.40 (`dist\CorelMcpAddon-26.msi`, `dist\CorelMcpAddon-26-ru.msi`,
+`dist\CorelMcpAddon-27.msi`, `dist\CorelMcpAddon-27-ru.msi`); not published yet.
+
+## [1.0.39] - 2026-11-28
+
+### Fixed
+
+- **The MCP server now starts with CorelDRAW, not with the docker panel.** CorelDRAW calls the
+  `CGS.Addon` entry point at startup only for add-on assemblies shipped as `*.CorelAddon`; the
+  package carried a plain `CorelMcp.dll`, which CorelDRAW loads on demand when the docker first
+  opens. A user who never opened the panel therefore had no server, and an agent had no way to
+  start one. The payload is now `CorelMcp.CorelAddon` — the same .NET assembly under the
+  extension CorelDRAW scans — and the docker's `hostedType` names the same file, so one loaded
+  assembly serves both the startup entry point and the panel. `AutoStart` (default `true`) now
+  honours its documented meaning: the endpoint comes up when CorelDRAW starts. The docker remains
+  the status panel and the manual Start/Stop switch when `AutoStart` is off.
+
+### Changed
+
+- **The README's agent quick-start says where the skills come from.** The MSI installs the add-on
+  only; the three agent skills live in `skills/` in the repository, and the copy-paste prompt now
+  tells the agent to take them from there before connecting.
+
+Built as 1.0.39 but never published; 1.0.40 carries this change.
+
 ## [1.0.38] - 2026-11-28
 
 ### Fixed

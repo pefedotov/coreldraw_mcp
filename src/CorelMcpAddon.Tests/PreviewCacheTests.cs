@@ -4,6 +4,9 @@ using Xunit;
 namespace CorelMcpAddon.Tests
 {
     /// <summary>The preview cache and the revision that invalidates it; no CorelDRAW needed.</summary>
+    // PreviewCache is process-wide static state; run the classes that touch it sequentially so
+    // one test's Clear() cannot pull entries out from under another (xUnit parallelises classes).
+    [Collection("PreviewCache")]
     public class PreviewCacheTests
     {
         private static PreviewCacheEntry Entry(string key, int bytes = 10)

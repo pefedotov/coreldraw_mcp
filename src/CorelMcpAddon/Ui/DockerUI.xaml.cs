@@ -1,11 +1,16 @@
 using System;
+using System.Globalization;
+using System.IO;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using CorelMcp.Config;
 using CorelMcp.Corel;
 using CorelMcp.Mcp;
+using CorelMcp.Updates;
 using corel = Corel.Interop.VGCore;
 
 namespace CorelMcp
@@ -41,6 +46,11 @@ namespace CorelMcp
             new System.Collections.Generic.List<string>();
         private int _flushScheduled;
 
+        /// <summary>The release offered in the update panel, or null when there is none.</summary>
+        private UpdateInfo _update;
+        private bool _checkingUpdates;
+        private bool _downloadingUpdate;
+
         public DockerUI(object app)
         {
             InitializeComponent();
@@ -74,7 +84,13 @@ namespace CorelMcp
 
             Log.OnLog += OnLogLine;
             Unloaded += (s, e) => Log.OnLog -= OnLogLine;
-            Loaded += (s, e) => { ReplayLog(); RefreshStatus(); };
+            Loaded += async (s, e) =>
+            {
+                ReplayLog();
+                RefreshStatus();
+                if ((AddonConfig.Current ?? AddonConfig.Load()).CheckForUpdates)
+                    await CheckForUpdatesAsync(false);
+            };
 
             ReplayLog();
             RefreshStatus();
@@ -349,6 +365,196 @@ namespace CorelMcp
 
         private const string DocsUrl =
             "https://github.com/pefedotov/coreldraw_mcp/blob/main/docs/client-config.md";
+
+        private const string ReleasesUrl =
+            "https://github.com/pefedotov/coreldraw_mcp/releases";
+
+        /// <summary>Manual "Check updates" button: report the result even when nothing is newer.</summary>
+        private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+        {
+            await CheckForUpdatesAsync(true);
+        }
+
+        /// <summary>
+        /// Ask GitHub for the latest release. Automatic checks stay silent unless an update is
+        /// found; a manual check also reports "up to date" and network errors.
+        /// </summary>
+        private async Task CheckForUpdatesAsync(bool manual)
+        {
+            if (_checkingUpdates || _downloadingUpdate) return;
+
+            _checkingUpdates = true;
+            CheckUpdatesButton.IsEnabled = false;
+            if (manual) UpdateStatus.Text = "Checking GitHub for a newer release...";
+
+            try
+            {
+                var current = McpProtocol.ServerVersion;
+                var major = UpdateChecker.CorelMajorFromAddonPath(AddonConfig.AddonDirectory);
+                if (major <= 0)
+                    throw new InvalidOperationException(
+                        "Cannot determine the CorelDRAW release from the add-on folder.");
+
+                var culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+                var update = await UpdateChecker.CheckAsync(current, major, culture, CancellationToken.None);
+
+                if (update == null)
+                {
+                    _update = null;
+                    UpdatePanel.Visibility = Visibility.Collapsed;
+                    if (manual)
+                        MessageBox.Show("You have the latest version (" + current + ").",
+                            "CorelDRAW MCP", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                _update = update;
+                UpdateText.Text = "Version " + update.Tag.TrimStart('v', 'V') +
+                                  " is available; you have " + current + ".";
+                UpdateStatus.Text =
+                    "The package is downloaded first, then installed only after you confirm. " +
+                    "Saving your work is recommended: the installer closes CorelDRAW.";
+                UpdatePanel.Visibility = Visibility.Visible;
+                Log.Info("Update available: " + update.Tag + " (" + update.AssetName + ").");
+            }
+            catch (Exception ex)
+            {
+                if (manual) ReportFailure("Could not check for updates", ex);
+                else Log.Warn("Update check failed: " + ex.Message);
+            }
+            finally
+            {
+                _checkingUpdates = false;
+                CheckUpdatesButton.IsEnabled = true;
+            }
+        }
+
+        /// <summary>
+        /// Download the package after an explicit confirmation, verify it and start the MSI.
+        /// The MSI asks for elevation itself and closes CorelDRAW before replacing the add-on.
+        /// </summary>
+        private async void OnInstallUpdate(object sender, RoutedEventArgs e)
+        {
+            if (_update == null || _downloadingUpdate) return;
+
+            var answer = MessageBox.Show(
+                "Download and install CorelDRAW MCP " + _update.Tag.TrimStart('v', 'V') + "?\r\n\r\n" +
+                "Save your work first. The installer closes CorelDRAW to replace the running add-on; " +
+                "start CorelDRAW again when it finishes.",
+                "CorelDRAW MCP update", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.OK) return;
+
+            _downloadingUpdate = true;
+            SetUpdateButtons(false);
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateProgress.Value = 0;
+            UpdateStatus.Text = "Downloading " + _update.AssetName + "...";
+
+            string path = null;
+            try
+            {
+                path = Path.Combine(UpdateDirectory(), Path.GetFileName(_update.AssetName));
+                var progress = new Progress<double>(value => UpdateProgress.Value = value * 100.0);
+                await UpdateChecker.DownloadAsync(_update.DownloadUrl, path, progress, CancellationToken.None);
+
+                UpdateStatus.Text = "Verifying the download...";
+                if (_update.AssetSize > 0 && new FileInfo(path).Length != _update.AssetSize)
+                    throw new InvalidOperationException("The downloaded package has an unexpected size.");
+
+                if (!string.IsNullOrEmpty(_update.Sha256))
+                {
+                    var actual = UpdateChecker.ComputeSha256(path);
+                    if (!string.Equals(actual, _update.Sha256, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException(
+                            "The downloaded package failed its SHA-256 check.");
+                    Log.Info("Update package SHA-256 verified.");
+                }
+                else
+                {
+                    Log.Warn("The release does not publish a SHA-256 for " + _update.AssetName +
+                             "; relying on HTTPS and the installer's UAC prompt.");
+                }
+
+                UpdateStatus.Text = "Starting the installer. CorelDRAW will close; start it again afterwards.";
+                var start = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "msiexec.exe",
+                    Arguments = "/i \"" + path + "\"",
+                    UseShellExecute = true,
+                    Verb = "runas"
+                };
+                System.Diagnostics.Process.Start(start);
+                Log.Info("Update installer started: " + path);
+            }
+            catch (Exception ex)
+            {
+                if (path != null)
+                {
+                    try { File.Delete(path); } catch { }
+                }
+                UpdateStatus.Text = "The update was not installed.";
+                ReportFailure("Could not download or start the update", ex);
+            }
+            finally
+            {
+                _downloadingUpdate = false;
+                SetUpdateButtons(true);
+            }
+        }
+
+        private void OnReleaseNotes(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var url = _update != null && _update.ReleaseUrl != null &&
+                          _update.ReleaseUrl.StartsWith("https://github.com/pefedotov/coreldraw_mcp/releases/",
+                              StringComparison.OrdinalIgnoreCase)
+                    ? _update.ReleaseUrl
+                    : ReleasesUrl;
+                var start = new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true };
+                System.Diagnostics.Process.Start(start);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure("Could not open the release notes", ex);
+            }
+        }
+
+        private void OnDismissUpdate(object sender, RoutedEventArgs e)
+        {
+            _update = null;
+            UpdatePanel.Visibility = Visibility.Collapsed;
+        }
+
+        private void SetUpdateButtons(bool enabled)
+        {
+            InstallUpdateButton.IsEnabled = enabled;
+            ReleaseNotesButton.IsEnabled = enabled;
+            DismissUpdateButton.IsEnabled = enabled;
+        }
+
+        /// <summary>Where downloaded packages wait for the installer.</summary>
+        private static string UpdateDirectory()
+        {
+            var directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CorelMcp", "update");
+            Directory.CreateDirectory(directory);
+
+            // An installer is started immediately after the download; keep a week of failed
+            // attempts around for inspection, not every package ever downloaded.
+            try
+            {
+                var cutoff = DateTime.UtcNow.AddDays(-7);
+                foreach (var file in Directory.GetFiles(directory, "*.msi"))
+                {
+                    if (File.GetLastWriteTimeUtc(file) < cutoff) File.Delete(file);
+                }
+            }
+            catch { }
+
+            return directory;
+        }
 
         /// <summary>
         /// A panel action failed. The Log pane may not even be on screen, so say it where the user

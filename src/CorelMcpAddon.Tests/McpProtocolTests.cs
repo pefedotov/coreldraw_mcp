@@ -6,6 +6,7 @@ using CorelMcp.Tools;
 
 namespace CorelMcpAddon.Tests
 {
+    [Collection("PreviewCache")]
     public class McpProtocolTests
     {
         private static McpProtocol BuildProtocol()

@@ -143,8 +143,11 @@
 
           <Component Id="ComponentBinaries" Guid="$(var.GuidBinaries)">
             <!-- The add-on has no third-party runtime dependencies. -->
-            <File Id="FileCorelMcpDll" Name="CorelMcp.dll"
-                  Source="$(var.SourceDir)\CorelMcp.dll" KeyPath="yes" />
+            <!-- A .CorelAddon file is a regular .NET assembly under the extension CorelDRAW
+                 loads at startup to call CGS.Addon; the docker's hostedType names the same
+                 file, so the UI and the server share one loaded assembly. -->
+            <File Id="FileCorelAddon" Name="CorelMcp.CorelAddon"
+                  Source="$(var.SourceDir)\CorelMcp.CorelAddon" KeyPath="yes" />
           </Component>
 
           <Component Id="ComponentAddonUi" Guid="$(var.GuidUi)">

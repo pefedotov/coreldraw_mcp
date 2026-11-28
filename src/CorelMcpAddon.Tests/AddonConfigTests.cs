@@ -12,13 +12,15 @@ namespace CorelMcpAddon.Tests
         {
             var json = JsonObject.Parse(
                 "{\"Port\":9000,\"BindAddress\":\"127.0.0.1\",\"AutoStart\":false," +
-                "\"AuthToken\":\"secret\",\"MaxBodyBytes\":1024,\"AllowedRoots\":\"C:\\\\out\"}");
+                "\"CheckForUpdates\":false,\"AuthToken\":\"secret\",\"MaxBodyBytes\":1024," +
+                "\"AllowedRoots\":\"C:\\\\out\"}");
 
             var config = AddonConfig.FromJson(json);
 
             Assert.Equal(9000, config.Port);
             Assert.Equal("127.0.0.1", config.BindAddress);
             Assert.False(config.AutoStart);
+            Assert.False(config.CheckForUpdates);
             Assert.Equal("secret", config.AuthToken);
             Assert.Equal(1024, config.MaxBodyBytes);
             Assert.Equal("C:\\out", config.AllowedRoots);
@@ -33,15 +35,18 @@ namespace CorelMcpAddon.Tests
             Assert.Equal(defaults.Port, config.Port);
             Assert.Equal(defaults.BindAddress, config.BindAddress);
             Assert.True(config.AutoStart);
+            Assert.True(config.CheckForUpdates);
         }
 
         [Fact]
         public void FromJson_IsCaseInsensitiveForLenientConfigs()
         {
-            var config = AddonConfig.FromJson(JsonObject.Parse("{\"port\":7000,\"autostart\":false}"));
+            var config = AddonConfig.FromJson(
+                JsonObject.Parse("{\"port\":7000,\"autostart\":false,\"checkForUpdates\":false}"));
 
             Assert.Equal(7000, config.Port);
             Assert.False(config.AutoStart);
+            Assert.False(config.CheckForUpdates);
         }
 
         [Fact]
@@ -52,6 +57,7 @@ namespace CorelMcpAddon.Tests
                 Port = 8123,
                 BindAddress = "127.0.0.1",
                 AutoStart = false,
+                CheckForUpdates = false,
                 AuthToken = "token",
                 MaxBodyBytes = 2048,
                 AllowedRoots = "C:\\a;C:\\b"
@@ -63,6 +69,7 @@ namespace CorelMcpAddon.Tests
             Assert.Equal(original.Port, restored.Port);
             Assert.Equal(original.BindAddress, restored.BindAddress);
             Assert.Equal(original.AutoStart, restored.AutoStart);
+            Assert.Equal(original.CheckForUpdates, restored.CheckForUpdates);
             Assert.Equal(original.AuthToken, restored.AuthToken);
             Assert.Equal(original.MaxBodyBytes, restored.MaxBodyBytes);
             Assert.Equal(original.AllowedRoots, restored.AllowedRoots);

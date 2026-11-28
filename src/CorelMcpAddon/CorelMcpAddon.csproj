@@ -30,13 +30,15 @@
       <HintPath>$(CorelInstallRoot)\Programs64\Assemblies\Corel.Interop.VGCore.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- GitHub release check and package download. Part of .NET Framework, not a NuGet package. -->
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Add-on payload that must sit next to the DLL in the Addons folder. -->
+    <!-- Add-on payload that must sit next to the assembly in the Addons folder. -->
     <None Update="AppUI.xslt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -51,17 +53,31 @@
     </None>
   </ItemGroup>
 
+  <!-- CorelDRAW calls the CGS.Addon entry point at startup only for add-on assemblies
+       named *.CorelAddon; a plain .dll is loaded on demand, when the docker first opens.
+       Ship the same assembly under that extension so the MCP server starts with
+       CorelDRAW, and point the docker's hostedType at the same file. -->
+  <Target Name="MakeCorelAddon" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFiles="$(TargetDir)CorelMcp.CorelAddon"
+          SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- Assemble <repo root>\addon\ — the finished files a user copies straight into
        <CorelDRAW>\Programs64\Addons\CorelMcp\. Release builds only, so a debug build
-       (e.g. `dotnet test`) never leaves a debug DLL in the shipping folder. -->
-  <Target Name="CopyAddonPayload" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+       (e.g. `dotnet test`) never leaves a debug assembly in the shipping folder. -->
+  <Target Name="CopyAddonPayload" AfterTargets="MakeCorelAddon" Condition="'$(Configuration)' == 'Release'">
     <ItemGroup>
-      <AddonPayload Include="$(TargetDir)CorelMcp.dll" />
+      <AddonPayload Include="$(TargetDir)CorelMcp.CorelAddon" />
       <AddonPayload Include="$(TargetDir)Coreldrw.addon" />
       <AddonPayload Include="$(TargetDir)AppUI.xslt" />
       <AddonPayload Include="$(TargetDir)UserUI.xslt" />
       <AddonPayload Include="$(TargetDir)config.json" />
     </ItemGroup>
+    <!-- Older payloads shipped CorelMcp.dll; a plain DLL next to the .CorelAddon would be
+         loaded on demand as a second copy of the same assembly. -->
+    <Delete Files="$(MSBuildThisFileDirectory)..\..\addon\CorelMcp.dll"
+            Condition="Exists('$(MSBuildThisFileDirectory)..\..\addon\CorelMcp.dll')" />
     <Copy SourceFiles="@(AddonPayload)"
           DestinationFolder="$(MSBuildThisFileDirectory)..\..\addon"
           SkipUnchangedFiles="true" />

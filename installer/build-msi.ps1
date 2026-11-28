@@ -224,7 +224,7 @@ if (-not $SkipBuild) {
 }
 
 $sourceDir = Join-Path $repoRoot "src\CorelMcpAddon\bin\$Configuration"
-if (-not (Test-Path (Join-Path $sourceDir 'CorelMcp.dll'))) {
+if (-not (Test-Path (Join-Path $sourceDir 'CorelMcp.CorelAddon'))) {
     throw "Add-on build output not found in '$sourceDir'. Run without -SkipBuild."
 }
 

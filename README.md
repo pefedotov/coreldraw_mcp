@@ -8,9 +8,11 @@
 
 ```text
 Install the CorelDRAW MCP add-on from https://github.com/pefedotov/coreldraw_mcp/releases/latest
-(the MSI that matches my CorelDRAW version, 26 or 27), open Window ▸ Dockers ▸ Corel MCP until the
-panel says "running", add http://127.0.0.1:8765/mcp as an MCP server in my client, and verify that
-GET /health returns ok. Then ask me what to draw.
+(the MSI matching my CorelDRAW version, 26 or 27) and start CorelDRAW — the add-on starts the MCP
+endpoint with it. Then copy the three agent skills from
+https://github.com/pefedotov/coreldraw_mcp/tree/main/skills into my agent's skills directory (the
+MSI does not install them), read them, add http://127.0.0.1:8765/mcp as an MCP server in my client,
+and verify that GET /health returns ok. Then ask me what to draw.
 ```
 
 Ask your AI agent to draw — and watch it draw in the CorelDRAW document you already have open.
@@ -55,9 +57,11 @@ application's object model instead of faking clicks.
    recognised publisher) and UAC (the add-on installs per machine). Both are expected; details in
    [`docs/installing.md`](docs/installing.md#what-you-will-see-before-the-installer-starts).
    No package published yet, or you prefer to build locally? See [Building](#building).
-2. **Start CorelDRAW** and open **Window ▸ Dockers ▸ Corel MCP** (or **Tools ▸ Corel MCP**). A
-   docker is CorelDRAW's name for a docked panel — nothing to do with the container runtime. The
-   panel must report `running`; opening it is what starts the server.
+2. **Start CorelDRAW.** The add-on starts the server as CorelDRAW loads it (`AutoStart`, default
+   `true`). The **Corel MCP** docker (**Window ▸ Dockers ▸ Corel MCP**, or **Tools ▸ Corel MCP**)
+   shows the status and the tool list, and opening it is optional — a docker is CorelDRAW's name
+   for a docked panel, nothing to do with the container runtime. If `AutoStart` is off, open the
+   docker and press **Start**.
 3. **Point your client at the endpoint.** Most clients need only the URL:
 
    ```json
@@ -74,6 +78,10 @@ application's object model instead of faking clicks.
 
 The endpoint is `http://127.0.0.1:8765/mcp`; `GET /health` returns `ok`. If nothing connects, the
 log says where it stopped — see [When something goes wrong](#when-something-goes-wrong).
+
+The MSI installs the add-on only. The three agent skills in [`skills/`](skills/) teach a client the
+selector rules, the toolbox limits and the export formats; if your client supports skills (Claude
+Code and compatible), copy that folder into its skills directory.
 
 ## Will this work for me?
 
@@ -144,7 +152,7 @@ the items the object model cannot reach — in [`docs/tools.md`](docs/tools.md).
 
 ## Configuration
 
-`config.json` sits next to `CorelMcp.dll` in
+`config.json` sits next to `CorelMcp.CorelAddon` in
 `<CorelDRAW>\Programs64\Addons\CorelMcp\`:
 
 | Field | Default | Meaning |
@@ -152,13 +160,17 @@ the items the object model cannot reach — in [`docs/tools.md`](docs/tools.md).
 | `Port` | `8765` | TCP port of the endpoint |
 | `BindAddress` | `127.0.0.1` | loopback only — do not widen it without `AuthToken` |
 | `AutoStart` | `true` | start the server when the add-on loads |
+| `CheckForUpdates` | `true` | check GitHub for a newer release when the docker opens |
 | `AuthToken` | `""` | when set, requests must send `Authorization: Bearer <token>` |
 | `MaxBodyBytes` | `4194304` | reject larger request bodies |
 | `AllowedRoots` | `""` | directories that file-path arguments may point at; empty means no restriction |
 | `DisabledTools` | `""` | tool names hidden from `tools/list` and rejected by `tools/call` |
 
-The **Tools** button edits `DisabledTools` and applies it to the running server at once. Other
-changes take effect on the next server start (toggle **Stop/Start**, or restart CorelDRAW).
+The **Tools** button edits `DisabledTools` and applies it to the running server at once. The
+**Check updates** button asks GitHub for a newer release; when one exists, the panel names it and
+downloads the MSI for your CorelDRAW version only after you confirm. The installer closes CorelDRAW
+to replace the running add-on, so save your work first. Other changes take effect on the next
+server start (toggle **Stop/Start**, or restart CorelDRAW).
 [`docs/client-config.md`](docs/client-config.md) owns the details, including how each client is
 configured.
 

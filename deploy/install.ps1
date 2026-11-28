@@ -3,8 +3,10 @@
   Builds and deploys the CorelDRAW MCP add-on into the CorelDRAW "Addons" folder.
 
 .DESCRIPTION
-  Copies CorelMcp.dll plus its UI/config payload into
+  Copies CorelMcp.CorelAddon plus its UI/config payload into
   <CorelDRAW install>\Programs64\Addons\CorelMcp\, where CorelDRAW discovers it at startup.
+  The .CorelAddon extension is what makes CorelDRAW call the CGS.Addon entry point, so the
+  MCP server starts with the application instead of waiting for the docker panel.
 
   Writing into "C:\Program Files\..." requires an elevated PowerShell session.
 
@@ -89,14 +91,14 @@ if (-not $NoBuild) {
 }
 
 $outputDir = Join-Path $projectDir "bin\$Configuration"
-if (-not (Test-Path (Join-Path $outputDir 'CorelMcp.dll'))) {
+if (-not (Test-Path (Join-Path $outputDir 'CorelMcp.CorelAddon'))) {
     throw "Build output not found in '$outputDir'. Run without -NoBuild."
 }
 
 New-Item -ItemType Directory -Force -Path $addonDir | Out-Null
 
 # Always replace the binary and the UI definition files.
-foreach ($file in 'CorelMcp.dll', 'AppUI.xslt', 'UserUI.xslt', 'Coreldrw.addon') {
+foreach ($file in 'CorelMcp.CorelAddon', 'AppUI.xslt', 'UserUI.xslt', 'Coreldrw.addon') {
     Copy-Item (Join-Path $outputDir $file) (Join-Path $addonDir $file) -Force
     Write-Host "  copied $file"
 }
@@ -113,5 +115,5 @@ else {
 
 Write-Host ""
 Write-Host "Deployed to: $addonDir" -ForegroundColor Green
-Write-Host "Next: start CorelDRAW, then open Window > Dockers > Corel MCP (or Tools > Corel MCP)."
-Write-Host "The MCP endpoint will be http://127.0.0.1:8765/mcp (see config.json)."
+Write-Host "Next: start CorelDRAW. The add-on starts the MCP endpoint with it (AutoStart)."
+Write-Host "The endpoint is http://127.0.0.1:8765/mcp; the docker shows status and tools."

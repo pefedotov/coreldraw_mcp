@@ -9,13 +9,14 @@ Once the add-on is loaded, CorelDRAW hosts an MCP server **inside `CorelDRAW.exe
 - Transport: MCP **Streamable HTTP** (JSON-RPC 2.0 over POST)
 - Loopback only — nothing is exposed to the network.
 
-Start CorelDRAW and confirm the docker panel ( **Window ▸ Dockers ▸ Corel MCP**, or
-**Tools ▸ Corel MCP** ) shows `running`. ("Docker" is CorelDRAW's own term for a docked panel; it
-has nothing to do with the container runtime.)
+Start CorelDRAW. The add-on starts the server as CorelDRAW loads it (`AutoStart`, default `true`).
+The docker panel (**Window ▸ Dockers ▸ Corel MCP**, or **Tools ▸ Corel MCP**) shows the status,
+the tool list and the **Start/Stop** switch; opening it is optional. ("Docker" is CorelDRAW's own
+term for a docked panel; it has nothing to do with the container runtime.)
 
 ## config.json
 
-Sits next to `CorelMcp.dll` in
+Sits next to `CorelMcp.CorelAddon` in
 `<CorelDRAW install>\Programs64\Addons\CorelMcp\config.json`.
 
 | Field | Default | Meaning |
@@ -23,10 +24,22 @@ Sits next to `CorelMcp.dll` in
 | `Port` | `8765` | TCP port for the endpoint. |
 | `BindAddress` | `127.0.0.1` | Loopback only. Do not set `0.0.0.0`. |
 | `AutoStart` | `true` | Start the server when CorelDRAW loads the add-on. |
+| `CheckForUpdates` | `true` | Ask GitHub for a newer release when the docker opens. A manual **Check updates** click works even when this is `false`. |
 | `AuthToken` | `""` | When set, requests must send `Authorization: Bearer <token>`. |
 | `MaxBodyBytes` | `4194304` | Reject larger request bodies. |
 | `AllowedRoots` | `""` | Comma-separated directories that file-path arguments may point at; empty means no restriction. |
 | `DisabledTools` | `""` | Comma-separated tool names, hidden from `tools/list` and rejected by `tools/call`. |
+
+## Updates
+
+The docker's **Check updates** button reads the latest release from
+`https://api.github.com/repos/pefedotov/coreldraw_mcp/releases/latest`. When the tag is newer than
+the running assembly, the panel offers the MSI that matches your CorelDRAW release (26 or 27) and
+UI language (`-ru` when the Windows UI is Russian). Nothing is downloaded until you press
+**Download & install**, and the MSI asks for elevation itself. The installer closes CorelDRAW to
+replace the add-on, so save your work first; start CorelDRAW again when it finishes. The downloaded
+package is checked against the SHA-256 published in the release notes when that hash is present.
+`CheckForUpdates: false` only turns off the automatic check when the panel opens.
 
 Changes take effect the next time the server starts (toggle **Stop/Start** in the docker, or
 restart CorelDRAW) — with one exception: `DisabledTools` is applied to the running server
