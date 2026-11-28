@@ -22,6 +22,40 @@ namespace CorelMcpAddon.Tests
             return new McpProtocol(registry);
         }
 
+        private static McpProtocol BuildImageProtocol()
+        {
+            var registry = new ToolRegistry();
+            registry.Define("image",
+                "Returns an inline image marker.",
+                Schema.Object(new JsonObject()),
+                args => new JsonObject
+                {
+                    ["path"] = "x.png",
+                    [McpProtocol.ImageMarkerKey] = new JsonObject
+                    {
+                        ["data"] = "aGVsbG8=",
+                        ["mimeType"] = "image/png"
+                    }
+                });
+            registry.Define("image_broken",
+                "Returns a malformed image marker.",
+                Schema.Object(new JsonObject()),
+                args => new JsonObject
+                {
+                    ["path"] = "x.png",
+                    [McpProtocol.ImageMarkerKey] = new JsonObject
+                    {
+                        ["data"] = "",
+                        ["mimeType"] = "image/png"
+                    }
+                });
+            registry.Define("set_sample", "Pretends to edit.", Schema.Object(new JsonObject()),
+                args => new JsonObject { ["ok"] = true });
+            registry.Define("get_sample", "Pretends to read.", Schema.Object(new JsonObject()),
+                args => new JsonObject { ["ok"] = true });
+            return new McpProtocol(registry);
+        }
+
         private static JsonRpcRequest Request(string json)
         {
             return JsonRpcRequest.FromJson(JsonValue.Parse(json));
@@ -106,6 +140,68 @@ namespace CorelMcpAddon.Tests
         }
 
         [Fact]
+        public void ToolsCall_ImageMarker_BecomesAnImageContentBlock()
+        {
+            var protocol = BuildImageProtocol();
+            var response = protocol.Handle(Request(
+                "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"image\"}}"));
+
+            Assert.Null(response.Error);
+            Assert.Null(response.Result["isError"]);
+
+            var content = (JsonArray)response.Result["content"];
+            Assert.Equal(2, content.Count);
+            Assert.Equal("text", content[0]["type"].Value<string>());
+            Assert.Equal("image", content[1]["type"].Value<string>());
+            Assert.Equal("aGVsbG8=", content[1]["data"].Value<string>());
+            Assert.Equal("image/png", content[1]["mimeType"].Value<string>());
+
+            var text = content[0]["text"].Value<string>();
+            Assert.DoesNotContain(McpProtocol.ImageMarkerKey, text);
+            Assert.DoesNotContain("aGVsbG8=", text);
+            var payload = JsonObject.Parse(text);
+            Assert.Equal("x.png", payload["path"].Value<string>());
+        }
+
+        [Fact]
+        public void ToolsCall_MalformedImageMarker_SendsTextOnly()
+        {
+            var protocol = BuildImageProtocol();
+            var response = protocol.Handle(Request(
+                "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"image_broken\"}}"));
+
+            var content = (JsonArray)response.Result["content"];
+            Assert.Equal(1, content.Count);
+            Assert.DoesNotContain(McpProtocol.ImageMarkerKey, content[0]["text"].Value<string>());
+        }
+
+        [Fact]
+        public void ToolsCall_MutatingToolBumpsThePreviewRevision()
+        {
+            var protocol = BuildImageProtocol();
+            var before = PreviewCache.Revision;
+
+            protocol.Handle(Request(
+                "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"set_sample\"}}"));
+
+            Assert.True(PreviewCache.Revision > before);
+        }
+
+        [Fact]
+        public void ToolsCall_ReadOnlyToolDoesNotBumpThePreviewRevision()
+        {
+            var protocol = BuildImageProtocol();
+            var before = PreviewCache.Revision;
+
+            protocol.Handle(Request(
+                "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"tools/call\",\"params\":{\"name\":\"get_sample\"}}"));
+            protocol.Handle(Request(
+                "{\"jsonrpc\":\"2.0\",\"id\":24,\"method\":\"tools/call\",\"params\":{\"name\":\"get_sample\"}}"));
+
+            Assert.Equal(before, PreviewCache.Revision);
+        }
+
+        [Fact]
         public void ToolsList_HidesDisabledToolsAndRejectsTheirCalls()
         {
             var protocol = BuildProtocol();
@@ -161,6 +257,17 @@ namespace CorelMcpAddon.Tests
 
             Assert.Null(response.Error);
             Assert.NotNull(response.Result);
+        }
+
+        [Fact]
+        public void SetDisabledTools_IsVisibleToTheRegistryHook()
+        {
+            var protocol = BuildProtocol();
+            protocol.SetDisabledTools(new[] { "boom" });
+
+            // batch reads this hook, so a disabled tool cannot be reached through it.
+            Assert.True(protocol.Tools.IsDisabled("boom"));
+            Assert.False(protocol.Tools.IsDisabled("echo"));
         }
     }
 }

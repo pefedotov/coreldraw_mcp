@@ -204,6 +204,7 @@ Every tool that acts on existing shapes takes the same selector:
 
 | Argument | Meaning |
 |---|---|
+| `indices` | explicit list of 1-based indices in the target container, e.g. `[1,3,5]`; wins over the filters below |
 | `index` | 1-based index on the active layer |
 | `name` | shape name |
 | `type` | `rectangle`, `ellipse`, `curve`, `polygon`, `text`, `group`, `bitmap` |
@@ -214,9 +215,11 @@ A tool that creates a shape reports the index the new shape actually got. CorelD
 a new shape at the top of the active layer, so that index is usually `1`, not the layer's
 shape count.
 
-Tools that need several specific shapes (blending, grouping, boolean operations) accept
-`indices` on `select_shapes`, e.g. `{"indices": [1, 3]}`. A plain selector replaces the
-selection with a single shape, so use `indices` when you need more than one.
+Every tool that takes the selector also accepts `indices`, so blending, grouping and boolean
+operations no longer need a prior `select_shapes`: `{"indices": [1,3]}` on `weld_shapes` is
+enough. `select_shapes` remains for when the user should see the highlight. `indices` wins over
+`index` for choosing shapes; in `set_fill_pattern` and `set_fill_postscript` the same `index`
+key still means the pattern entry, so `{"indices": [1,3], "index": 5}` is valid.
 
 Guides are read and deleted through `list_guides` / `delete_guides`; CorelDRAW's own guides
 layer keeps its shape list empty, so they are read from the document's shape list instead.

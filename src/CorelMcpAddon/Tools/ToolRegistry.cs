@@ -52,6 +52,23 @@ namespace CorelMcp.Tools
             return _tools.TryGetValue(name ?? string.Empty, out tool);
         }
 
+        /// <summary>
+        /// Set by <c>McpProtocol</c> so a batch cannot reach a tool the user disabled. The check is
+        /// read at call time, because the disabled set is replaced wholesale while the server runs.
+        /// </summary>
+        public void SetDisabledCheck(Func<string, bool> check)
+        {
+            _isDisabled = check;
+        }
+
+        public bool IsDisabled(string name)
+        {
+            var check = _isDisabled;
+            return check != null && check(name ?? string.Empty);
+        }
+
+        private volatile Func<string, bool> _isDisabled;
+
         public IReadOnlyList<ToolDescriptor> List()
         {
             return _tools.Values.OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
@@ -275,14 +292,17 @@ namespace CorelMcp.Tools
         }
 
         /// <summary>The selector properties shared by every tool that acts on existing shapes.</summary>
-        private static readonly string[] SelectorKeys = { "index", "name", "type", "all", "layer", "group" };
+        private static readonly string[] SelectorKeys = { "index", "indices", "name", "type", "all", "layer", "group" };
 
-        /// <summary>The six selector properties, without the schema wrapper.</summary>
+        /// <summary>The selector properties, without the schema wrapper.</summary>
         private static JsonObject Selector()
         {
             return new JsonObject
             {
                 ["index"] = Integer("1-based index in the target container (the layer, or the group given in 'group')."),
+                ["indices"] = NumberArray(
+                    "1-based shape indices to act on together, e.g. [1,3,5]. Wins over 'index', 'name', " +
+                    "'type' and 'all'; 'layer' and 'group' still say where the indices are counted."),
                 ["name"] = Str("Shape name."),
                 ["type"] = Str("Shape type: rectangle, ellipse, curve, polygon, text, group, bitmap."),
                 ["all"] = Bool("Apply to every object in the target container."),

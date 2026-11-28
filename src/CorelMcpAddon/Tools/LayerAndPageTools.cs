@@ -40,17 +40,8 @@ namespace CorelMcp.Tools
                     var layers = page.Layers;
                     for (var i = 1; i <= layers.Count; i++)
                     {
-                        var layer = layers[i];
-                        array.Add(new JsonObject
-                        {
-                            ["index"] = i,
-                            ["name"] = CorelJson.Safe(() => layer.Name),
-                            ["visible"] = CorelJson.SafeInt(() => layer.Visible ? 1 : 0) == 1,
-                            ["editable"] = CorelJson.SafeInt(() => layer.Editable ? 1 : 0) == 1,
-                            ["printable"] = CorelJson.SafeInt(() => layer.Printable ? 1 : 0) == 1,
-                            ["active"] = activeName != null &&
-                                         string.Equals(CorelJson.Safe(() => layer.Name), activeName, StringComparison.Ordinal)
-                        });
+                        int shapeCount;
+                        array.Add(CorelJson.LayerToJson(layers[i], i, activeName, out shapeCount));
                     }
                     return new JsonObject { ["count"] = array.Count, ["layers"] = array };
                 }));

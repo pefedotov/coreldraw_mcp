@@ -12,14 +12,14 @@ namespace CorelMcp.Tools
         {
             registry.Define(
                 "select_shapes",
-                "Select shapes in CorelDRAW so that other tools (and the user) act on them. " +
+                "Select shapes in CorelDRAW so that the user sees them highlighted. Most tools no " +
+                "longer need a prior selection: they take the same selector, including 'indices'. " +
                 "Give 'indices' to select several specific shapes at once, or index / name / type, " +
                 "or all=true for the whole active layer.",
-                Schema.Target().WithOptional(
-                    ("indices", Schema.NumberArray("Array of 1-based shape indices to select together, e.g. [1,3,5]."))),
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
                 {
-                    var shapes = ResolveSelection(args);
+                    var shapes = ShapeTarget.ResolveForSelection(args);
                     var range = CorelBridge.Application.CreateShapeRange();
                     foreach (var shape in shapes) range.Add(shape);
                     range.CreateSelection();
@@ -57,29 +57,6 @@ namespace CorelMcp.Tools
                 }));
         }
 
-        /// <summary>
-        /// The standard selector, plus an "indices" array for selecting several specific
-        /// shapes at once (a plain selector replaces the selection with a single shape).
-        /// </summary>
-        private static System.Collections.Generic.List<corel.Shape> ResolveSelection(JsonObject args)
-        {
-            var indices = args["indices"] as JsonArray;
-            if (indices == null) return ShapeTarget.ResolveForSelection(args);
-
-            var layer = ShapeTarget.ResolveLayer(args);
-            var shapes = new System.Collections.Generic.List<corel.Shape>();
-            foreach (var item in indices)
-            {
-                var index = (int)Math.Round(ToolPoints.Number(item));
-                if (index < 1 || index > layer.Shapes.Count)
-                    throw new ToolArgumentException(
-                        "No shape at index " + index + " on layer '" + layer.Name + "'.");
-                shapes.Add(layer.Shapes[index]);
-            }
-            if (shapes.Count == 0)
-                throw new ToolArgumentException("'indices' must contain at least one index.");
-            return shapes;
-        }
     }
 
     /// <summary>Boolean / shaping operations on the current selection.</summary>
@@ -89,46 +66,51 @@ namespace CorelMcp.Tools
         {
             registry.Define(
                 "combine_shapes",
-                "Combine the selected shapes into a single curve.",
-                Schema.Object(new JsonObject()),
+                "Combine two or more shapes into a single curve. Use the selector, including " +
+                "'indices', or select the shapes in CorelDRAW first.",
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
                 {
-                    var shapes = Selection();
+                    var shapes = SelectionOrIndices(args);
                     ShapeTarget.ToRange(shapes).Combine();
                     return new JsonObject { ["combined"] = shapes.Count };
                 }));
 
             registry.Define(
                 "break_apart_shapes",
-                "Break the selected shapes apart into their sub-paths.",
-                Schema.Object(new JsonObject()),
+                "Break two or more shapes apart into their sub-paths. Use the selector, including " +
+                "'indices', or select the shapes in CorelDRAW first.",
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
                 {
-                    var shapes = Selection();
+                    var shapes = SelectionOrIndices(args);
                     ShapeTarget.ToRange(shapes).BreakApart();
                     return new JsonObject { ["brokenApart"] = shapes.Count };
                 }));
 
             registry.Define(
                 "weld_shapes",
-                "Weld the selected shapes together (the first shape receives the rest).",
-                Schema.Object(new JsonObject()),
+                "Weld two or more shapes together (the first shape receives the rest). Use the " +
+                "selector, including 'indices', or select the shapes in CorelDRAW first.",
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
-                    WeldLike("weld", (source, target) => source.Weld(target, false, false))));
+                    WeldLike(args, "weld", (source, target) => source.Weld(target, false, false))));
 
             registry.Define(
                 "trim_shapes",
-                "Trim the selected shapes (the first shape trims the rest).",
-                Schema.Object(new JsonObject()),
+                "Trim two or more shapes (the first shape trims the rest). Use the selector, " +
+                "including 'indices', or select the shapes in CorelDRAW first.",
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
-                    WeldLike("trim", (source, target) => source.Trim(target, false, false))));
+                    WeldLike(args, "trim", (source, target) => source.Trim(target, false, false))));
 
             registry.Define(
                 "intersect_shapes",
-                "Keep only the intersection of the selected shapes.",
-                Schema.Object(new JsonObject()),
+                "Keep only the intersection of two or more shapes. Use the selector, including " +
+                "'indices', or select the shapes in CorelDRAW first.",
+                Schema.Target(),
                 args => CorelBridge.Run<JsonValue>(() =>
-                    WeldLike("intersect", (source, target) => source.Intersect(target, false, false))));
+                    WeldLike(args, "intersect", (source, target) => source.Intersect(target, false, false))));
 
             registry.Define(
                 "fillet_shape",
@@ -174,26 +156,18 @@ namespace CorelMcp.Tools
                 });
         }
 
-        private static System.Collections.Generic.List<corel.Shape> Selection()
+        private static System.Collections.Generic.List<corel.Shape> SelectionOrIndices(JsonObject args)
         {
-            var doc = DocumentTools.RequireActiveDocument();
-            var range = doc.SelectionRange;
-            if (range == null || range.Count < 2)
-                throw new ToolArgumentException("Select at least two shapes first.");
-
-            var shapes = new System.Collections.Generic.List<corel.Shape>();
-            for (var i = 1; i <= range.Count; i++)
-            {
-                corel.Shape shape = null;
-                try { shape = range[i]; } catch { }
-                if (shape != null) shapes.Add(shape);
-            }
+            var shapes = ShapeTarget.ResolveForSelection(args);
+            if (shapes.Count < 2)
+                throw new ToolArgumentException(
+                    "Select at least two shapes first, or pass 'indices' with at least two entries.");
             return shapes;
         }
 
-        private static JsonValue WeldLike(string name, System.Func<corel.Shape, corel.Shape, corel.Shape> operation)
+        private static JsonValue WeldLike(JsonObject args, string name, System.Func<corel.Shape, corel.Shape, corel.Shape> operation)
         {
-            var shapes = Selection();
+            var shapes = SelectionOrIndices(args);
             var source = shapes[0];
             for (var i = 1; i < shapes.Count; i++) source = operation(source, shapes[i]);
             return new JsonObject { ["operation"] = name, ["shapes"] = shapes.Count };

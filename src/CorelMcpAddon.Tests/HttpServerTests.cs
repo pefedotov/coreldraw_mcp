@@ -30,6 +30,17 @@ namespace CorelMcpAddon.Tests
             registry.Define("echo", "Echoes a value.",
                 Schema.Required(("value", Schema.Str("Value."))),
                 args => new JsonObject { ["echoed"] = args["value"].AsString() });
+            registry.Define("image", "Returns a small inline PNG.",
+                Schema.Object(new JsonObject()),
+                args => new JsonObject
+                {
+                    ["path"] = "preview.png",
+                    [McpProtocol.ImageMarkerKey] = new JsonObject
+                    {
+                        ["data"] = "iVBORw0KGgo=",
+                        ["mimeType"] = "image/png"
+                    }
+                });
 
             var config = new AddonConfig { Port = port, BindAddress = "127.0.0.1", AuthToken = "" };
             _server = new HttpServer(config, new McpProtocol(registry));
@@ -95,6 +106,21 @@ namespace CorelMcpAddon.Tests
 
             var payload = JsonObject.Parse(body["result"]["content"][0]["text"].Value<string>());
             Assert.Equal("ping", payload["echoed"].Value<string>());
+        }
+
+        [Fact]
+        public async Task ToolsCall_OverHttp_PreservesTheImageBlock()
+        {
+            var body = await Body(await Post(
+                "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\"," +
+                "\"params\":{\"name\":\"image\"}}"));
+
+            var content = (JsonArray)body["result"]["content"];
+            Assert.Equal(2, content.Count);
+            Assert.Equal("image", content[1]["type"].Value<string>());
+            Assert.Equal("iVBORw0KGgo=", content[1]["data"].Value<string>());
+            Assert.DoesNotContain(McpProtocol.ImageMarkerKey,
+                content[0]["text"].Value<string>());
         }
 
         [Fact]

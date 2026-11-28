@@ -12,6 +12,7 @@ namespace CorelMcp
             // documents, pages and units
             DocumentTools.Register(registry);
             PageTools.Register(registry);
+            DocumentStateTools.Register(registry);
 
             // drawing
             ShapeTools.Register(registry);
@@ -33,8 +34,12 @@ namespace CorelMcp
             ObjectExtraTools.Register(registry);
             ObjectNameTools.Register(registry);
 
+            // meta: many calls in one request
+            BatchTools.Register(registry);
+
             // output and introspection
             ExportTools.Register(registry);
+            PreviewTools.Register(registry);
             ServerTools.Register(registry);
 
             return registry;

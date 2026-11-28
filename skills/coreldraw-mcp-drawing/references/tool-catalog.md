@@ -15,10 +15,13 @@ are in `tool-reference.md`, and the working order is in `../SKILL.md`.
 
 ## The selector
 
-Tools marked `selector` accept the same six optional arguments: `index`, `name`, `type`, `all`, `layer`, `group`.
-`index` wins over everything else; `name`, `type` and `all` are filters applied inside
-`group`, else inside `layer`, else in the active layer; with none of them the tool uses
-the current CorelDRAW selection. `layer` and `group` on their own select nothing.
+Tools marked `selector` accept the same optional arguments: `index`, `indices`, `name`, `type`, `all`, `layer`, `group`.
+`indices` is an explicit list of 1-based indices in the target container and wins over
+`index`, `name`, `type` and `all`; without `indices`, `index` wins over the filters. `name`,
+`type` and `all` filter inside `group`, else inside `layer`, else in the active layer; with
+none of them the tool uses the current CorelDRAW selection. `layer` and `group` on their own
+select nothing. For `preview`, the selector is only meaningful with `range:"selection"`; the
+default `range:"page"` renders the whole active page.
 
 ## Documents and pages
 
@@ -31,12 +34,19 @@ the current CorelDRAW selection. `layer` and `group` on their own select nothing
 | `close_document` | — | `save` | Close the active document, optionally saving first. |
 | `list_documents` | — | — | List the documents open in CorelDRAW, with their paths, page counts and which one is active. |
 | `get_document_info` | — | — | Get info about the active document (name, path, unit, page count). |
+| `get_document_state` | — | `includeShapes`, `shapeLimit` | Get the active document in one call: unit, pages, the active page's layers (with the active one) and the active layer's shapes. Use it instead of chaining get_document_info, list_layers and list_shapes. |
 | `get_pages` | — | — | List the pages of the active document: 1-based index, name, width and height in document units, and which page is active. |
 | `add_page` | — | `count` | Append one or more pages to the active document. |
 | `set_active_page` | — | `index`, `name` | Make one of the document's pages the active one, so that every page-scoped tool (layers, guides, shape selectors and export range 'page') works on it. Give either 'index' (1-based) or 'name'. |
 | `set_page_size` | `width`, `height` | — | Resize the active page, in the document unit. |
 | `set_page_orientation` | `orientation` | — | Switch the active page between portrait and landscape. |
 | `set_document_unit` | `unit` | — | Change the unit used for every coordinate and size in this document. |
+
+## Batch
+
+| Tool | Must pass | Optional | What it does |
+|---|---|---|---|
+| `batch` | `operations` | `continueOnError`, `undoGroup`, `optimize` | Run several tools in one request, on one CorelDRAW UI-thread call and, by default, in one undo group. Use it for a sequence of edits instead of one call per shape. Optionally, give an operation 'groupAs' to group the shapes it creates under that name at the end of the batch; without it the shapes stay loose. Operations run in order and every one is reported; an unknown, disabled or nested 'batch' operation rejects the whole batch before anything is changed. |
 
 ## Drawing primitives, curves and imports
 
@@ -112,23 +122,23 @@ the current CorelDRAW selection. `layer` and `group` on their own select nothing
 
 | Tool | Must pass | Optional | What it does |
 |---|---|---|---|
-| `select_shapes` | — | selector, `indices` | Select shapes in CorelDRAW so that other tools (and the user) act on them. Give 'indices' to select several specific shapes at once, or index / name / type, or all=true for the whole active layer. |
+| `select_shapes` | — | selector | Select shapes in CorelDRAW so that the user sees them highlighted. Most tools no longer need a prior selection: they take the same selector, including 'indices'. Give 'indices' to select several specific shapes at once, or index / name / type, or all=true for the whole active layer. |
 | `clear_selection` | — | — | Deselect everything in the document. Tools that take no shape selector then have nothing to act on until something is selected again. |
 | `get_selection` | — | — | List the shapes currently selected in CorelDRAW. |
 | `group_shapes` | — | selector | Group the shapes that match the selector into a single group. |
 | `ungroup_shapes` | — | selector | Break the selected groups apart into their child shapes, one level per call. |
-| `combine_shapes` | — | — | Combine the selected shapes into a single curve. |
-| `break_apart_shapes` | — | — | Break the selected shapes apart into their sub-paths. |
-| `weld_shapes` | — | — | Weld the selected shapes together (the first shape receives the rest). |
-| `trim_shapes` | — | — | Trim the selected shapes (the first shape trims the rest). |
-| `intersect_shapes` | — | — | Keep only the intersection of the selected shapes. |
+| `combine_shapes` | — | selector | Combine two or more shapes into a single curve. Use the selector, including 'indices', or select the shapes in CorelDRAW first. |
+| `break_apart_shapes` | — | selector | Break two or more shapes apart into their sub-paths. Use the selector, including 'indices', or select the shapes in CorelDRAW first. |
+| `weld_shapes` | — | selector | Weld two or more shapes together (the first shape receives the rest). Use the selector, including 'indices', or select the shapes in CorelDRAW first. |
+| `trim_shapes` | — | selector | Trim two or more shapes (the first shape trims the rest). Use the selector, including 'indices', or select the shapes in CorelDRAW first. |
+| `intersect_shapes` | — | selector | Keep only the intersection of two or more shapes. Use the selector, including 'indices', or select the shapes in CorelDRAW first. |
 | `move_shapes_to_layer` | — | selector | Move the selected (or matched) shapes onto another layer. |
 
 ## Effects
 
 | Tool | Must pass | Optional | What it does |
 |---|---|---|---|
-| `blend_shapes` | — | `steps`, `blendMode`, `spacing`, `angle`, `loop`, `rotateShapes` | Blend two selected shapes together. Select exactly two shapes; the first one receives the blend and the second is the destination. |
+| `blend_shapes` | — | selector, `steps`, `blendMode`, `spacing`, `angle`, `loop`, `rotateShapes` | Blend two shapes together. Use the selector, including 'indices', or select exactly two shapes; the first one receives the blend and the second is the destination. |
 | `contour_shape` | — | selector, `direction`, `offset`, `steps` | Add a contour (offset outline) effect to the selected shapes. |
 | `drop_shadow` | — | selector, `shadowType`, `opacity`, `feather`, `offsetX`, `offsetY`, `color`, `cmyk`, `gray` | Add a drop shadow to the selected shapes. 'shadowType' is 'flat' (default), 'bottom', 'top', 'left' or 'right'. |
 | `envelope_shape` | — | selector, `mode`, `preset`, `keepLines` | Apply an envelope effect to the selected shapes. 'mode' is 'horizontal' (default), 'original', 'putty' or 'vertical'. |
@@ -171,7 +181,7 @@ the current CorelDRAW selection. `layer` and `group` on their own select nothing
 | `set_grid` | — | `visible`, `spacingX`, `spacingY`, `gridType`, `snap` | Show, hide and configure the document grid (spacing, dot or line, snapping). |
 | `set_zoom` | — | `percent`, `fit`, `originX`, `originY` | Zoom and/or pan the active view of the active document. 'percent' sets the zoom level (100 = 100%), 'fit' uses one of CorelDRAW's own Fit commands, and 'originX'/'originY' move the view origin in document units (pan). |
 
-## Export
+## Export and preview
 
 | Tool | Must pass | Optional | What it does |
 |---|---|---|---|
@@ -180,6 +190,7 @@ the current CorelDRAW selection. `layer` and `group` on their own select nothing
 | `export_png` | `path` | selector, `range`, `dpi`, `width`, `height`, `transparent`, `antiAliasing`, `dithered`, `colorProfile`, `maintainLayers`, `compression` | Export the active page (or the chosen shapes) to a PNG file. Needs an explicit size: pass 'dpi', or 'width'/'height'. |
 | `export_svg` | `path` | selector, `range` | Export the active page (or the chosen shapes) to an SVG file. |
 | `export_dxf` | `path` | selector, `range` | Export the active page (or the chosen shapes) to a DXF file (for laser cutting / CAD). |
+| `preview` | — | selector, `range`, `maxSize`, `format`, `inline`, `refresh` | Render a small preview of the active page (default) or of the shapes matched by the common selector, and return it inline as an MCP image plus a text block with the file path. Use this instead of export_png + reading the file to look at the drawing: one call, screen-size render, cached until the document changes. Pass refresh:true to force a new render. Not usable inside batch. |
 
 ## Server
 

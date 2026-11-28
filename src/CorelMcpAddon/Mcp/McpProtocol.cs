@@ -16,6 +16,13 @@ namespace CorelMcp.Mcp
         public const string LatestProtocolVersion = "2025-06-18";
 
         /// <summary>
+        /// Reserved payload member: a tool that returns an image puts
+        /// <c>{ "data": base64, "mimeType": "image/..." }</c> here. <see cref="ContentResult"/>
+        /// removes it from the text block and emits it as a real MCP image content block.
+        /// </summary>
+        public const string ImageMarkerKey = "__mcpImage";
+
+        /// <summary>
         /// The add-on's own version, read from the assembly instead of hard-coded: bug reports
         /// quote <c>server_status</c> → <c>version</c>, so it has to name the build that is
         /// actually running, not a protocol-layer constant that drifts from the package.
@@ -58,6 +65,9 @@ namespace CorelMcp.Mcp
         {
             if (tools == null) throw new ArgumentNullException("tools");
             _tools = tools;
+            // So a batch cannot reach a tool the user disabled: the check reads the current
+            // (wholesale-replaced) disabled set on every call.
+            _tools.SetDisabledCheck(name => _disabled.Contains(name));
         }
 
         public ToolRegistry Tools { get { return _tools; } }
@@ -197,7 +207,21 @@ namespace CorelMcp.Mcp
                 JsonValue result;
                 lock (_executionGate)
                 {
-                    result = tool.Handler(arguments);
+                    PreviewCache.BeginToolCall();
+                    try
+                    {
+                        result = tool.Handler(arguments);
+                    }
+                    finally
+                    {
+                        // Events from this edit must be attributed to the tool, not to the user,
+                        // so the depth is dropped only after the handler has returned.
+                        PreviewCache.EndToolCall();
+                        // Also on failure: a handler that edited half the document before throwing
+                        // still invalidates the cached preview. The gate makes the bump atomic
+                        // with respect to a concurrent preview.
+                        if (!PreviewCache.IsCacheNeutral(name)) PreviewCache.BumpRevision();
+                    }
                 }
             Log.Info("<-- " + name + " ok in " + stopwatch.ElapsedMilliseconds + " ms");
                 return ContentResult(result, false);
@@ -231,17 +255,46 @@ namespace CorelMcp.Mcp
         }
         private static JsonValue ContentResult(JsonValue payload, bool isError)
         {
+            JsonObject image = null;
+            var objectPayload = payload as JsonObject;
+            if (!isError && objectPayload != null && objectPayload.ContainsKey(ImageMarkerKey))
+            {
+                image = objectPayload[ImageMarkerKey] as JsonObject;
+                objectPayload.Remove(ImageMarkerKey);
+            }
+
             string text = payload == null
                 ? "null"
                 : (payload.Type == JsonType.String ? payload.AsString() : payload.ToString(JsonFormatting.Indented));
 
-            var result = new JsonObject
+            var content = new JsonArray
             {
-                ["content"] = new JsonArray
-                {
-                    new JsonObject { ["type"] = "text", ["text"] = text }
-                }
+                new JsonObject { ["type"] = "text", ["text"] = text }
             };
+
+            if (image != null)
+            {
+                var data = image["data"];
+                var mime = image["mimeType"];
+                if (data != null && data.Type == JsonType.String && data.AsString().Length > 0 &&
+                    mime != null && mime.Type == JsonType.String &&
+                    mime.AsString().StartsWith("image/", StringComparison.Ordinal))
+                {
+                    content.Add(new JsonObject
+                    {
+                        ["type"] = "image",
+                        ["data"] = data.AsString(),
+                        ["mimeType"] = mime.AsString()
+                    });
+                }
+                else
+                {
+                    Log.Warn("Tool returned a malformed '" + ImageMarkerKey +
+                             "' block; sending the text result only.");
+                }
+            }
+
+            var result = new JsonObject { ["content"] = content };
             if (isError) result["isError"] = true;
             return result;
         }

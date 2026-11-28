@@ -19,33 +19,43 @@ namespace CorelMcp.Json
             builder.Append('"');
             if (value != null)
             {
-                foreach (var c in value)
+                // Append runs of ordinary characters in one call. Base64 (the large string this
+                // server writes for image previews) is exactly that case: millions of characters
+                // and no escapes.
+                var start = 0;
+                for (var i = 0; i < value.Length; i++)
                 {
+                    var c = value[i];
+                    string escape = null;
                     switch (c)
                     {
-                        case '"': builder.Append("\\\""); break;
-                        case '\\': builder.Append("\\\\"); break;
-                        case '\b': builder.Append("\\b"); break;
-                        case '\f': builder.Append("\\f"); break;
-                        case '\n': builder.Append("\\n"); break;
-                        case '\r': builder.Append("\\r"); break;
-                        case '\t': builder.Append("\\t"); break;
+                        case '"': escape = "\\\""; break;
+                        case '\\': escape = "\\\\"; break;
+                        case '\b': escape = "\\b"; break;
+                        case '\f': escape = "\\f"; break;
+                        case '\n': escape = "\\n"; break;
+                        case '\r': escape = "\\r"; break;
+                        case '\t': escape = "\\t"; break;
                         default:
                             if (c < ' ')
                             {
+                                if (i > start) builder.Append(value, start, i - start);
                                 builder.Append("\\u");
                                 builder.Append(HexDigits[(c >> 12) & 0xF]);
                                 builder.Append(HexDigits[(c >> 8) & 0xF]);
                                 builder.Append(HexDigits[(c >> 4) & 0xF]);
                                 builder.Append(HexDigits[c & 0xF]);
+                                start = i + 1;
                             }
-                            else
-                            {
-                                builder.Append(c);
-                            }
-                            break;
+                            continue;
                     }
+
+                    if (i > start) builder.Append(value, start, i - start);
+                    builder.Append(escape);
+                    start = i + 1;
                 }
+
+                if (start < value.Length) builder.Append(value, start, value.Length - start);
             }
             builder.Append('"');
         }

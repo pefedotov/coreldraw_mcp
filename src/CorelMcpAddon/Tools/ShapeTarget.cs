@@ -16,12 +16,25 @@ namespace CorelMcp.Tools
         /// <summary>
         /// Resolve the shapes a tool call applies to. Runs on the CorelDRAW thread.
         ///
-        /// Precedence: explicit index, then name/type/all filters inside the target container
-        /// (the layer named by "layer", or the group named by "group", otherwise the active
-        /// layer), otherwise the current selection.
+        /// Precedence: an explicit "indices" list, then "index", then name/type/all filters
+        /// inside the target container (the layer named by "layer", or the group named by
+        /// "group", otherwise the active layer), otherwise the current selection.
         /// </summary>
         public static List<corel.Shape> Resolve(JsonObject args)
         {
+            var indices = ParseIndices(args);
+            if (indices != null)
+            {
+                var groupPath = ToolArgs.String(args, "group", null);
+                var targetLayer = ResolveLayer(args);
+                if (!string.IsNullOrEmpty(groupPath))
+                {
+                    var container = FindByPath(targetLayer, groupPath);
+                    return ResolveIndices(container.Shapes, "group '" + groupPath + "'", indices);
+                }
+                return ResolveIndices(targetLayer.Shapes, "layer '" + targetLayer.Name + "'", indices);
+            }
+
             var index = ToolArgs.Int(args, "index", 0);
             var name = ToolArgs.String(args, "name", null);
             var type = ToolArgs.String(args, "type", null);
@@ -40,6 +53,76 @@ namespace CorelMcp.Tools
             }
 
             return ResolveIn(layer.Shapes, "layer '" + layer.Name + "'", index, name, type);
+        }
+
+        /// <summary>
+        /// The "indices" argument as a list of 1-based indices, or null when it is absent.
+        /// Duplicates are dropped, first occurrence wins. Runs on any thread; no COM access.
+        /// </summary>
+        public static List<int> ParseIndices(JsonObject args)
+        {
+            var token = args?["indices"];
+            if (token == null || token.Type == JsonType.Null) return null;
+
+            var array = token as JsonArray;
+            if (array == null)
+                throw new ToolArgumentException("'indices' must be an array of 1-based shape indices.");
+
+            return ParseIndexArray(array);
+        }
+
+        /// <summary>Parse a JSON array of 1-based shape indices; duplicates are dropped.</summary>
+        public static List<int> ParseIndexArray(JsonArray array)
+        {
+            if (array == null)
+                throw new ToolArgumentException("'indices' must be an array of 1-based shape indices.");
+
+            var result = new List<int>();
+            var seen = new HashSet<int>();
+            foreach (var item in array)
+            {
+                double value;
+                if (item == null)
+                    throw new ToolArgumentException("'indices' must contain numbers.");
+                if (item.Type == JsonType.Integer || item.Type == JsonType.Float)
+                    value = item.Value<double>();
+                else if (!double.TryParse(item.AsString(), NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                    throw new ToolArgumentException("'indices' must contain numbers.");
+
+                var index = (int)Math.Round(value);
+                if (index < 1)
+                    throw new ToolArgumentException(
+                        "'indices' contains " + value + "; shape indices are 1-based.");
+
+                if (seen.Add(index)) result.Add(index);
+            }
+
+            if (result.Count == 0)
+                throw new ToolArgumentException("'indices' must contain at least one index.");
+
+            return result;
+        }
+
+        /// <summary>Materialise a list of 1-based indices from one container.</summary>
+        private static List<corel.Shape> ResolveIndices(corel.Shapes shapes, string where, List<int> indices)
+        {
+            var result = new List<corel.Shape>();
+            int count = shapes.Count;
+
+            foreach (var index in indices)
+            {
+                if (index > count)
+                    throw new ToolArgumentException(
+                        "No shape at index " + index + " in " + where + " (" + count + " objects).");
+
+                corel.Shape shape = null;
+                try { shape = shapes[index]; } catch { }
+                if (shape == null)
+                    throw new ToolArgumentException("No shape at index " + index + " in " + where + ".");
+                result.Add(shape);
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -189,6 +272,43 @@ namespace CorelMcp.Tools
             var range = CorelBridge.Application.CreateShapeRange();
             foreach (var shape in shapes) range.Add(shape);
             return range;
+        }
+
+        /// <summary>
+        /// Snapshot the current selection. Used by tools that must select something else for a
+        /// moment (a block preview) and then put the user's highlight back.
+        /// </summary>
+        public static List<corel.Shape> CaptureSelection(corel.Document doc)
+        {
+            var result = new List<corel.Shape>();
+            var range = doc == null ? null : doc.SelectionRange;
+            if (range == null) return result;
+
+            for (var i = 1; i <= range.Count; i++)
+            {
+                corel.Shape shape = null;
+                try { shape = range[i]; } catch { }
+                if (shape != null) result.Add(shape);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Put a captured selection back. Best effort: a locked layer or shape can refuse the
+        /// selection, and that must not fail the tool that borrowed the selection.
+        /// </summary>
+        public static void RestoreSelection(corel.Document doc, List<corel.Shape> shapes)
+        {
+            if (doc == null) return;
+            try
+            {
+                if (shapes == null || shapes.Count == 0) doc.ClearSelection();
+                else ToRange(shapes).CreateSelection();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Could not restore the previous CorelDRAW selection: " + ex.Message);
+            }
         }
 
         /// <summary>

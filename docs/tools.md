@@ -162,9 +162,11 @@ the four Artistic Media variants), so counting lines and counting buttons are di
 Not toolbox items — included for completeness of coverage.
 
 - `[x]` `create_document` / `open_document` / `save_document` / `save_document_as` /
-  `close_document` / `list_documents` / `get_document_info`
+  `close_document` / `list_documents` / `get_document_info` / `get_document_state`
+- `[x]` `batch` — run several tool calls in one request and one undo group
 - `[x]` `export` (any supported format: PNG, JPEG, TIFF, GIF, BMP, SVG, EPS, AI, PDF, DXF and
   others)
 - `[x]` `export_pdf` / `export_png` / `export_svg` / `export_dxf`
+- `[x]` `preview` — a small inline render of the page or the chosen shapes, for an agent to look at
 - `[x]` `import_image` / `import_svg`
 - `[x]` `server_status` / `server_log`

@@ -46,8 +46,37 @@
       <Button x:Name="DocsButton" Content="Docs" Width="60" Margin="0,0,0,4" Click="OnDocs"/>
     </WrapPanel>
 
+    <!-- The log is a read-only TextBox, not a ListBox: a ListBox selects whole items and cannot
+         hand its text to the clipboard, and "select the interesting part and copy it" is exactly
+         what a bug report needs. Lines arriving while a selection is active are held back, because
+         any change to the text of a TextBox drops the selection. -->
     <GroupBox Grid.Row="5" Header="Log">
-      <ListBox x:Name="LogList" FontFamily="Consolas" FontSize="11"/>
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+          <Button x:Name="CopyLogButton" DockPanel.Dock="Left" Content="Copy log" Width="80"
+                  Margin="0,0,6,0" Click="OnCopyLog"
+                  ToolTip="Put the whole visible log on the clipboard"/>
+          <TextBlock x:Name="LogHint" FontSize="11" Foreground="#595959" TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     Text="Select any part with the mouse and press Ctrl+C, or right-click for more."/>
+        </DockPanel>
+
+        <TextBox x:Name="LogText" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                 AcceptsReturn="True" TextWrapping="NoWrap"
+                 FontFamily="Consolas" FontSize="11" BorderThickness="0"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 SelectionChanged="OnLogSelectionChanged"
+                 ToolTip="Select any moment in the log and copy it as text">
+          <TextBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Copy selection" Click="OnCopySelection"/>
+              <MenuItem Header="Select all" Click="OnSelectAllLog"/>
+              <Separator/>
+              <MenuItem Header="Copy whole log" Click="OnCopyLog"/>
+            </ContextMenu>
+          </TextBox.ContextMenu>
+        </TextBox>
+      </DockPanel>
     </GroupBox>
   </Grid>
 </UserControl>

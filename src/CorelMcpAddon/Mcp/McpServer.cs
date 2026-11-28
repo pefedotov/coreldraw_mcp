@@ -54,6 +54,7 @@ namespace CorelMcp.Mcp
                 if (Instance == null) return;
                 Instance._http.Stop();
                 Instance = null;
+                Log.Flush(2000);
             }
         }
 

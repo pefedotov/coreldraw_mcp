@@ -77,16 +77,50 @@ namespace CorelMcp.Tools
         /// <summary>Enumerate the shapes of a collection into a JSON array.</summary>
         public static JsonArray ShapesToJson(corel.Shapes shapes)
         {
+            int total;
+            return ShapesToJson(shapes, int.MaxValue, out total);
+        }
+
+        /// <summary>
+        /// Enumerate at most <paramref name="limit"/> shapes. <paramref name="total"/> is the real
+        /// collection size, so a caller can report truncation without walking every shape.
+        /// </summary>
+        public static JsonArray ShapesToJson(corel.Shapes shapes, int limit, out int total)
+        {
             var array = new JsonArray();
+            total = 0;
             if (shapes == null) return array;
+
             int count = shapes.Count;
-            for (int i = 1; i <= count; i++)
+            total = count;
+            int last = limit < 0 ? 0 : Math.Min(count, limit);
+            for (int i = 1; i <= last; i++)
             {
                 corel.Shape shape = null;
                 try { shape = shapes[i]; } catch { }
                 if (shape != null) array.Add(ShapeToJson(shape, i));
             }
             return array;
+        }
+
+        /// <summary>
+        /// One layer as list_layers and get_document_state report it. <paramref name="shapeCount"/>
+        /// is the layer's shape total, or 0 when CorelDRAW cannot read it.
+        /// </summary>
+        public static JsonObject LayerToJson(corel.Layer layer, int index, string activeName, out int shapeCount)
+        {
+            var name = Safe(() => layer.Name);
+            shapeCount = SafeInt(() => layer.Shapes.Count) ?? 0;
+            return new JsonObject
+            {
+                ["index"] = index,
+                ["name"] = name,
+                ["visible"] = SafeInt(() => layer.Visible ? 1 : 0) == 1,
+                ["editable"] = SafeInt(() => layer.Editable ? 1 : 0) == 1,
+                ["printable"] = SafeInt(() => layer.Printable ? 1 : 0) == 1,
+                ["active"] = activeName != null && string.Equals(name, activeName, StringComparison.Ordinal),
+                ["shapeCount"] = shapeCount
+            };
         }
 
         public static T Safe<T>(Func<T> getter) where T : class

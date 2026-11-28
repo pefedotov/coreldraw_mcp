@@ -149,6 +149,40 @@ namespace CorelMcpAddon.Tests
             Assert.Equal("\"text\"", value.ToString());
         }
 
+        [Fact]
+        public void RemoveKeepsTheOrderOfTheRemainingMembers()
+        {
+            var json = JsonObject.Parse("{\"a\":1,\"b\":2,\"c\":3}");
+
+            Assert.True(json.Remove("b"));
+            Assert.False(json.Remove("absent"));
+            Assert.Equal(2, json.Count);
+            Assert.Equal("a", json.Keys[0]);
+            Assert.Equal("c", json.Keys[1]);
+            Assert.Equal("{\"a\":1,\"c\":3}", json.ToString());
+        }
+
+        [Fact]
+        public void LongCleanStringIsWrittenUnchanged()
+        {
+            // Base64 is the large, escape-free string the image preview writes.
+            var base64 = new string('Q', 20000) + "==";
+            var json = new JsonObject { ["data"] = base64 };
+
+            Assert.Equal("{\"data\":\"" + base64 + "\"}", json.ToString());
+            Assert.Equal(base64, JsonObject.Parse(json.ToString())["data"].AsString());
+        }
+
+        [Fact]
+        public void LongMixedStringKeepsEveryEscape()
+        {
+            var mixed = new string('a', 1000) + "\"\\\n\u0001" + new string('b', 1000);
+            var text = new JsonObject { ["v"] = mixed }.ToString();
+
+            Assert.Equal(mixed, JsonObject.Parse(text)["v"].AsString());
+            Assert.Contains("\\u0001", text);
+        }
+
         // ---------- culture independence ----------
 
         [Fact]

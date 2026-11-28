@@ -52,8 +52,11 @@ The add-on writes `corelmcp.log` next to itself when that folder is writable. It
 the MSI installs into `Program Files`, which a non-elevated CorelDRAW cannot write, so in practice
 the log lands in `%LOCALAPPDATA%\CorelMcp\corelmcp.log`, with `%TEMP%\corelmcp.log` as the last
 resort. Do not guess — `server_status` returns the file actually in use as `logPath`; `server_log`
-returns the last N lines over MCP; the panel's **Log** pane mirrors it. Startup failures leave a
-trace there — a blank log almost always means the add-on never loaded.
+returns the last N lines over MCP; the panel's **Log** pane mirrors it, and its text is selectable:
+the user can highlight one moment, press Ctrl+C (or right-click ▸ **Copy selection**, or press
+**Copy log** for everything) and paste it into the conversation. Ask for that excerpt when the log
+is the evidence. Startup failures leave a trace there — a blank log almost always means the add-on
+never loaded.
 
 ### Step 4: Check config.json only after the server answers
 

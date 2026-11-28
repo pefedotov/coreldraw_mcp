@@ -38,8 +38,9 @@ $dash = [string][char]0x2014
 $groups = @(
     @{ Title = 'Documents and pages'; Tools = @(
         'create_document', 'open_document', 'save_document', 'save_document_as', 'close_document',
-        'list_documents', 'get_document_info', 'get_pages', 'add_page', 'set_active_page',
-        'set_page_size', 'set_page_orientation', 'set_document_unit') },
+        'list_documents', 'get_document_info', 'get_document_state', 'get_pages', 'add_page',
+        'set_active_page', 'set_page_size', 'set_page_orientation', 'set_document_unit') },
+    @{ Title = 'Batch'; Tools = @('batch') },
     @{ Title = 'Drawing primitives, curves and imports'; Tools = @(
         'create_rectangle', 'create_ellipse', 'create_line', 'create_polygon', 'create_star',
         'create_spiral', 'create_graph_paper', 'create_curve', 'create_connector',
@@ -71,7 +72,8 @@ $groups = @(
     @{ Title = 'Layers, guides, grid and view'; Tools = @(
         'create_layer', 'set_active_layer', 'list_layers', 'delete_layer', 'set_layer',
         'add_guide', 'list_guides', 'delete_guides', 'set_grid', 'set_zoom') },
-    @{ Title = 'Export'; Tools = @('export', 'export_pdf', 'export_png', 'export_svg', 'export_dxf') },
+    @{ Title = 'Export and preview'; Tools = @(
+        'export', 'export_pdf', 'export_png', 'export_svg', 'export_dxf', 'preview') },
     @{ Title = 'Server'; Tools = @('server_status', 'server_log') }
 )
 
@@ -123,10 +125,13 @@ function Get-ToolCatalogText($document) {
     $lines.Add('## The selector')
     $lines.Add('')
     $selector = (@($document.selectorArguments | ForEach-Object { '`' + $_ + '`' }) -join ', ')
-    $lines.Add('Tools marked `selector` accept the same six optional arguments: ' + $selector + '.')
-    $lines.Add('`index` wins over everything else; `name`, `type` and `all` are filters applied inside')
-    $lines.Add('`group`, else inside `layer`, else in the active layer; with none of them the tool uses')
-    $lines.Add('the current CorelDRAW selection. `layer` and `group` on their own select nothing.')
+    $lines.Add('Tools marked `selector` accept the same optional arguments: ' + $selector + '.')
+    $lines.Add('`indices` is an explicit list of 1-based indices in the target container and wins over')
+    $lines.Add('`index`, `name`, `type` and `all`; without `indices`, `index` wins over the filters. `name`,')
+    $lines.Add('`type` and `all` filter inside `group`, else inside `layer`, else in the active layer; with')
+    $lines.Add('none of them the tool uses the current CorelDRAW selection. `layer` and `group` on their own')
+    $lines.Add('select nothing. For `preview`, the selector is only meaningful with `range:"selection"`; the')
+    $lines.Add('default `range:"page"` renders the whole active page.')
     $lines.Add('')
 
     $placed = @()

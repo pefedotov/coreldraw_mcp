@@ -247,10 +247,25 @@ namespace CorelMcp.Tools
             var colorProfile = ToolArgs.Bool(args, "colorProfile", true);
             var maintainLayers = ToolArgs.Bool(args, "maintainLayers", true);
 
-            var full = FullPath(path);
             Log.Info("export " + format + ": " + widthPx + "x" + heightPx + " px" +
                      (dpi > 0 ? " at " + dpi + " dpi" : "") +
                      (selection != null ? " (selection)" : " (page)") + ".");
+
+            WriteRaster(doc, path, filter, range, widthPx, heightPx, dpi, antiAliasing,
+                dithered, transparent, colorProfile, maintainLayers, compression);
+            return Done(path, format);
+        }
+
+        /// <summary>
+        /// The raster render itself, shared with the preview tool: write one image and fail when
+        /// CorelDRAW produces no file. Runs on the CorelDRAW thread.
+        /// </summary>
+        internal static void WriteRaster(corel.Document doc, string path, corel.cdrFilter filter,
+            corel.cdrExportRange range, int widthPx, int heightPx, int dpi,
+            corel.cdrAntiAliasingType antiAliasing, bool dithered, bool transparent,
+            bool colorProfile, bool maintainLayers, corel.cdrCompressionType compression)
+        {
+            var full = FullPath(path);
 
             WithUnitPreserved(doc, () => TryRasterExport(doc, full, filter, range, widthPx, heightPx, dpi,
                 antiAliasing, dithered, transparent, colorProfile, maintainLayers, compression));
@@ -258,8 +273,6 @@ namespace CorelMcp.Tools
             if (!File.Exists(full))
                 throw new InvalidOperationException(
                     "Export produced no file at '" + full + "' (tried Export, ExportEx and ExportBitmap).");
-
-            return Done(path, format);
         }
 
         /// <summary>
@@ -292,7 +305,7 @@ namespace CorelMcp.Tools
         }
 
         /// <summary>Bounding-box width and height of the shapes, converted to millimetres.</summary>
-        private static (double widthMm, double heightMm) SelectionSizeMm(List<corel.Shape> shapes, corel.cdrUnit unit)
+        internal static (double widthMm, double heightMm) SelectionSizeMm(List<corel.Shape> shapes, corel.cdrUnit unit)
         {
             double left = double.MaxValue, right = double.MinValue;
             double bottom = double.MaxValue, top = double.MinValue;

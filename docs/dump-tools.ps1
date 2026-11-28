@@ -60,9 +60,9 @@ if (-not $answer.result -or -not $answer.result.tools) {
     throw "No tools in the answer from $Endpoint. Is the MCP server started?"
 }
 
-# The six selector keys are one concept, documented once in the catalogue; repeating them in
+# The shared selector keys are one concept, documented once in the catalogue; repeating them in
 # every row would bury the arguments that actually change a call.
-$selectorKeys = @('index', 'name', 'type', 'all', 'layer', 'group')
+$selectorKeys = @('index', 'indices', 'name', 'type', 'all', 'layer', 'group')
 
 function ConvertTo-JsonString([string]$value) {
     if ($null -eq $value) { return '""' }

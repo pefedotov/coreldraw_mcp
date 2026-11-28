@@ -187,6 +187,53 @@ namespace CorelMcpAddon.Tests
         }
 
         [Fact]
+        public async Task FifthRequest_WaitsForASlotBeforeAnswering503()
+        {
+            // HttpClient in .NET Framework defaults to two connections per endpoint, which would
+            // never occupy all four slots; raise it for this process.
+            ServicePointManager.DefaultConnectionLimit = 20;
+
+            var release = new ManualResetEventSlim(false);
+            using (var endpoint = Endpoint.Start(register: registry => registry.Define(
+                "hold", "Waits until released.", Schema.Object(new JsonObject()),
+                args =>
+                {
+                    release.Wait(5000);
+                    return new JsonObject { ["held"] = true };
+                })))
+            {
+                endpoint.Server.QueueTimeoutMs = 150;
+
+                var calls = new Task<HttpResponseMessage>[4];
+                for (var i = 0; i < calls.Length; i++)
+                {
+                    calls[i] = endpoint.Post(
+                        "{\"jsonrpc\":\"2.0\",\"id\":" + (20 + i) + ",\"method\":\"tools/call\"," +
+                        "\"params\":{\"name\":\"hold\",\"arguments\":{}}}");
+                }
+
+                // Give all four requests time to take their slots and block in the handler.
+                await Task.Delay(300);
+
+                try
+                {
+                    var stopwatch = Stopwatch.StartNew();
+                    var fifth = await endpoint.Post(Ping);
+                    stopwatch.Stop();
+
+                    Assert.Equal(HttpStatusCode.ServiceUnavailable, fifth.StatusCode);
+                    Assert.True(stopwatch.ElapsedMilliseconds >= 100,
+                        "the fifth request was rejected before waiting for a slot");
+                }
+                finally
+                {
+                    release.Set();
+                    await Task.WhenAll(calls);
+                }
+            }
+        }
+
+        [Fact]
         public async Task NonJsonContentType_Returns415()
         {
             using (var endpoint = Endpoint.Start())

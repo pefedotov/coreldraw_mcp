@@ -35,8 +35,11 @@ namespace CorelMcpAddon.Tests
             {
                 // documents and pages
                 "create_document", "open_document", "save_document", "save_document_as",
-                "close_document", "get_document_info", "list_documents", "add_page", "get_pages",
+                "close_document", "get_document_info", "get_document_state", "list_documents",
+                "add_page", "get_pages",
                 "set_document_unit", "set_page_size", "set_page_orientation", "set_active_page",
+                // meta
+                "batch",
                 // drawing
                 "create_rectangle", "create_ellipse", "create_line", "create_polygon", "create_star",
                 "create_text", "get_text", "replace_text", "convert_text_to_curves",
@@ -72,7 +75,7 @@ namespace CorelMcpAddon.Tests
                 // layers
                 "create_layer", "list_layers", "set_layer", "set_active_layer", "move_shapes_to_layer",
                 // output
-                "export_pdf", "export_png", "export_svg", "export_dxf",
+                "export_pdf", "export_png", "export_svg", "export_dxf", "preview",
                 "server_status", "server_log"
             };
 
@@ -95,7 +98,8 @@ namespace CorelMcpAddon.Tests
                 ("add_guide", "positions"),
                 ("create_curve", "points"),
                 ("create_dimension", "points"),
-                ("select_shapes", "indices")
+                ("select_shapes", "indices"),
+                ("batch", "operations")
             })
             {
                 var schema = tools[tool].InputSchema["properties"][property];
@@ -134,6 +138,52 @@ namespace CorelMcpAddon.Tests
                 Assert.True(group != null, name + " has no 'group' argument");
                 Assert.True(group["type"].AsString() == "string", name + ".group must be a string");
             }
+        }
+
+        /// <summary>The shared selector must expose the explicit index list, not only single-index tools.</summary>
+        [Fact]
+        public void Build_SelectorCarriesIndices()
+        {
+            var tools = ToolCatalog.Build().List().ToDictionary(t => t.Name);
+
+            foreach (var name in new[] { "set_fill_color", "weld_shapes", "blend_shapes", "group_shapes", "select_shapes" })
+            {
+                var indices = tools[name].InputSchema["properties"]["indices"];
+                Assert.True(indices != null, name + " has no 'indices' argument");
+                Assert.Equal("array", indices["type"].AsString());
+            }
+        }
+
+        [Fact]
+        public void Build_BatchAndDocumentStateDeclareTheirArguments()
+        {
+            var tools = ToolCatalog.Build().List().ToDictionary(t => t.Name);
+
+            var batch = tools["batch"].InputSchema["properties"];
+            Assert.Equal("array", batch["operations"]["type"].AsString());
+            Assert.NotNull(batch["continueOnError"]);
+            Assert.NotNull(batch["undoGroup"]);
+            Assert.NotNull(batch["optimize"]);
+
+            var state = tools["get_document_state"].InputSchema["properties"];
+            Assert.Equal("boolean", state["includeShapes"]["type"].AsString());
+            Assert.Equal("integer", state["shapeLimit"]["type"].AsString());
+        }
+
+        [Fact]
+        public void Build_PreviewDeclaresItsArguments()
+        {
+            var tools = ToolCatalog.Build().List().ToDictionary(t => t.Name);
+            var preview = tools["preview"].InputSchema["properties"];
+
+            Assert.Equal("string", preview["range"]["type"].AsString());
+            Assert.Equal("integer", preview["maxSize"]["type"].AsString());
+            Assert.Equal("string", preview["format"]["type"].AsString());
+            Assert.Equal("boolean", preview["inline"]["type"].AsString());
+            Assert.Equal("boolean", preview["refresh"]["type"].AsString());
+            Assert.NotNull(preview["indices"]);
+            Assert.NotNull(preview["name"]);
+            Assert.NotNull(preview["all"]);
         }
 
         [Fact]

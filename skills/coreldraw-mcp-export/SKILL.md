@@ -25,6 +25,14 @@ you point it, with CorelDRAW's own exporter and its colour management.
 `export_pdf`, `export_png`, `export_svg`, `export_dxf` take the same `range` and are shortcuts for
 `export` with a fixed format. `export_pdf` takes no size arguments at all.
 
+**To look at the drawing, use `preview`, not `export_png`.** `preview` renders at screen size and
+returns the image inline in the tool result, so an agent sees it in one call instead of exporting a
+full-size file and reading it back. `range:"page"` (default) renders the active page;
+`range:"selection"` renders the selector's shapes or the current selection. Its block preview saves
+and restores the user's selection; `export` with `range:"selection"` still replaces it. `preview`
+is not a deliverable: it takes no `path` and writes only to its own cache. Use `export`/`export_png`
+when the user asked for a file at a specific size or dpi.
+
 ### Step 2: Pick the format, then the size
 
 `export(path, format)` takes the format without a dot, so one tool covers everything.
@@ -100,6 +108,9 @@ set_shape_position index=1 x=70 y=8
 | Symptom | Cause | Fix |
 |---|---|---|
 | "raster export needs a size" | no `dpi` and no `width`/`height` | pass `dpi` (300 for print, 72–150 for screen) |
+| I only need to see the result | exporting a full-size file just to look at it | use `preview`; it is one call and returns the image inline |
+| A preview looks stale | the page was changed outside this CorelDRAW instance, or a document event was missed | `preview refresh:true`; MCP and in-app edits invalidate it automatically |
+| `manualEditSinceLastPreview` is true | the user edited the active document between two previews | re-read `get_document_state` before overwriting their work |
 | Export rejected with a path error | path outside `AllowedRoots`, or folder missing | move the file under an allowed root, create the folder |
 | Empty or almost empty file | exporter failed, wrong document open | re-check `get_document_info`, read `server_log` |
 | Only one page came out | `range` defaulted to `page` | pass `range: "all"` |

@@ -13,8 +13,8 @@ namespace CorelMcp.Tools
         {
             registry.Define(
                 "blend_shapes",
-                "Blend two selected shapes together. Select exactly two shapes; the first one " +
-                "receives the blend and the second is the destination.",
+                "Blend two shapes together. Use the selector, including 'indices', or select " +
+                "exactly two shapes; the first one receives the blend and the second is the destination.",
                 Schema.Object(new JsonObject
                 {
                     ["steps"] = Schema.Integer("Number of intermediate shapes. Default 20."),
@@ -23,7 +23,7 @@ namespace CorelMcp.Tools
                     ["angle"] = Schema.Number("Blend rotation angle in degrees. Default 0."),
                     ["loop"] = Schema.Bool("Loop the blend. Default false."),
                     ["rotateShapes"] = Schema.Bool("Rotate the intermediate shapes. Default false.")
-                }),
+                }).WithTarget(),
                 args =>
                 {
                     var steps = ToolArgs.Int(args, "steps", 20);
@@ -41,7 +41,10 @@ namespace CorelMcp.Tools
 
                     return CorelBridge.Run<JsonValue>(() =>
                     {
-                        var shapes = Selection(2);
+                        var shapes = ShapeTarget.ResolveForSelection(args);
+                        if (shapes.Count != 2)
+                            throw new ToolArgumentException(
+                                "Blend needs exactly two shapes; pass 'indices' with two entries or select exactly two.");
                         shapes[0].CreateBlend(
                             shapes[1], steps, corel.cdrFountainFillBlendType.cdrDirectFountainFillBlend,
                             blendMode, spacing, angle, loop, null, rotate, 0, 0, false);
@@ -457,24 +460,5 @@ namespace CorelMcp.Tools
             return CorelBridge.Application.CreateRGBColor(0, 0, 0);
         }
 
-        /// <summary>Snapshot exactly <paramref name="count"/> selected shapes, or fail.</summary>
-        private static List<corel.Shape> Selection(int count)
-        {
-            var doc = DocumentTools.RequireActiveDocument();
-            var range = doc.SelectionRange;
-            var shapes = new List<corel.Shape>();
-            if (range != null)
-            {
-                for (var i = 1; i <= range.Count; i++)
-                {
-                    corel.Shape shape = null;
-                    try { shape = range[i]; } catch { }
-                    if (shape != null) shapes.Add(shape);
-                }
-            }
-            if (shapes.Count != count)
-                throw new ToolArgumentException("Select exactly " + count + " shapes first.");
-            return shapes;
-        }
     }
 }

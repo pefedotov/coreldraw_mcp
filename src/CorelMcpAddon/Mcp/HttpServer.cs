@@ -31,6 +31,13 @@ namespace CorelMcp.Mcp
 
         public long RequestCount;
 
+        /// <summary>
+        /// How long a request waits for a free slot before it is answered with 503. A short burst
+        /// of calls from several clients should queue, not fail; a genuinely wedged endpoint must
+        /// still fail fast. Execution itself stays serialised by the protocol gate.
+        /// </summary>
+        public int QueueTimeoutMs { get; set; } = 5000;
+
         public HttpServer(AddonConfig config, McpProtocol protocol)
         {
             _config = config;
@@ -107,9 +114,9 @@ namespace CorelMcp.Mcp
 
         private void HandleGuarded(HttpListenerContext context)
         {
-            if (!_slots.Wait(0))
+            if (!_slots.Wait(QueueTimeoutMs))
             {
-                Log.Warn("Too many concurrent requests; answering 503.");
+                Log.Warn("No free request slot after " + QueueTimeoutMs + " ms; answering 503.");
                 TryWriteStatus(context, 503, "Server is busy handling other requests. Retry shortly.", true);
                 return;
             }

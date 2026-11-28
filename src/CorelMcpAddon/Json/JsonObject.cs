@@ -38,6 +38,14 @@ namespace CorelMcp.Json
             return key != null && _members.ContainsKey(key);
         }
 
+        /// <summary>Remove a member, keeping the insertion order of the rest.</summary>
+        public bool Remove(string key)
+        {
+            if (key == null || !_members.Remove(key)) return false;
+            _order.Remove(key);
+            return true;
+        }
+
         /// <summary>Case-insensitive member lookup, used for lenient config parsing.</summary>
         public bool TryGetIgnoreCase(string key, out JsonValue value)
         {
