@@ -27,8 +27,7 @@ sources or the WiX definition change, and the current number is kept in
   docker opens; the manual button still works. The file now has eight fields; the README, the
   client-config reference and the setup skill's config table list the new one.
 
-Packaged as 1.0.40 (`dist\CorelMcpAddon-26.msi`, `dist\CorelMcpAddon-26-ru.msi`,
-`dist\CorelMcpAddon-27.msi`, `dist\CorelMcpAddon-27-ru.msi`); not published yet.
+Published as [v1.0.40](https://github.com/pefedotov/coreldraw_mcp/releases/tag/v1.0.40).
 
 ## [1.0.39] - 2026-11-28
 
