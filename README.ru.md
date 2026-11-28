@@ -4,6 +4,15 @@
 
 [![docs](../../actions/workflows/docs.yml/badge.svg)](../../actions/workflows/docs.yml)
 
+**Самый быстрый старт — скопируйте это агенту:**
+
+```text
+Установи надстройку CorelDRAW MCP с https://github.com/pefedotov/coreldraw_mcp/releases/latest
+(MSI под мою версию CorelDRAW, 26 или 27), открой «Окно ▸ Докеры ▸ Corel MCP», пока панель не
+покажет "running", добавь http://127.0.0.1:8765/mcp как MCP-сервер в мой клиент и проверь, что
+GET /health возвращает ok. После этого спроси, что нарисовать.
+```
+
 Попросите ИИ-агента нарисовать — и он нарисует в том документе CorelDRAW, который у вас открыт.
 Надстройка превращает запущенный CorelDRAW Graphics Suite или Technical Suite в **MCP-сервер**
 (Model Context Protocol), поэтому MiMoCode, Claude Desktop, Cursor, OpenCode и любой другой

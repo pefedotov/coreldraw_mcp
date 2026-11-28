@@ -4,6 +4,15 @@
 
 [![docs](../../actions/workflows/docs.yml/badge.svg)](../../actions/workflows/docs.yml)
 
+**Fastest start — copy this into your agent:**
+
+```text
+Install the CorelDRAW MCP add-on from https://github.com/pefedotov/coreldraw_mcp/releases/latest
+(the MSI that matches my CorelDRAW version, 26 or 27), open Window ▸ Dockers ▸ Corel MCP until the
+panel says "running", add http://127.0.0.1:8765/mcp as an MCP server in my client, and verify that
+GET /health returns ok. Then ask me what to draw.
+```
+
 Ask your AI agent to draw — and watch it draw in the CorelDRAW document you already have open.
 This add-on turns a running CorelDRAW Graphics Suite or Technical Suite into a **Model Context
 Protocol (MCP) server**, so MiMoCode, Claude Desktop, Cursor, OpenCode or any other MCP client
